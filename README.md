@@ -1,6 +1,6 @@
 # Portfolio Studio
 
-Next.js 16 (App Router), React 19, TypeScript. Portfolio tiếng Việt, responsive, logo SVG, toolkit tự cuộn và section fade-in. Nội dung ban đầu là hồ sơ mẫu.
+Next.js 16 (App Router), React 19, TypeScript. Portfolio tiếng Việt, responsive, logo SVG, toolkit tự cuộn và section fade-in. Nội dung mặc định là hồ sơ Anh Ha được chủ website cung cấp qua bản sao JSON.
 
 ## Chạy local
 
@@ -62,3 +62,5 @@ Trang `/so-yeu-ly-lich` liên kết từ footer, dùng chung bản nháp với p
 Xuất/nhập JSON bao gồm sơ yếu lý lịch. Gửi HR tạo bản chụp của cả hai trang; liên kết qua lại giữ nguyên mã chia sẻ. Những thay đổi sau đó chỉ xuất hiện ở link mới. Hồ sơ và link cũ không có sơ yếu lý lịch vẫn hoạt động.
 
 Ảnh đại diện: chọn Tải ảnh lên trong trình chỉnh sửa (JPG/PNG/WebP tối đa 8 MB). Ảnh được cắt vuông, thu nhỏ và lưu cùng bản nháp, bản sao JSON và snapshot HR. Xóa ảnh để trở lại chữ viết tắt.
+
+Hồ sơ mặc định nằm trong `lib/profile.ts`, bao gồm thông tin liên hệ, dự án, kinh nghiệm và ảnh từ bản sao của chủ website. Người truy cập lần đầu ở cả hai trang dùng hồ sơ này; bản nháp đã lưu trên thiết bị và link HR tiếp tục dùng dữ liệu riêng. Bản sao hiện không có sơ yếu lý lịch nên phần đó để trống.

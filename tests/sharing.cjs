@@ -72,3 +72,12 @@ assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile({...p,avatar})),{..
 assert.equal(sharing.validateProfile({...p,avatar:""}).avatar,"");
 for(const avatar of [42,"https://example.com/photo.jpg","data:image/svg+xml;base64,PHN2Zz4=","data:image/jpeg;base64,"+"a".repeat(32000)])assert.throws(()=>sharing.validateProfile({...p,avatar}));
 console.log("Avatar checks passed: snapshot round trip, removal, type, format and size validation.");
+
+// Default content must not change the schema of existing drafts and snapshots.
+const withoutAvatar=structuredClone(profile.initial);delete withoutAvatar.avatar;
+assert.deepEqual(sharing.validateProfile(withoutAvatar),withoutAvatar);
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(withoutAvatar)),withoutAvatar);
+const longTextWithAvatar={...profile.initial,about:"x".repeat(5000),intro:"y".repeat(5000),skills:"z".repeat(5000),avatar:"data:image/jpeg;base64,"+"a".repeat(30000)};
+assert.equal(sharing.validateProfile(longTextWithAvatar).avatar,longTextWithAvatar.avatar);
+assert.deepEqual(sharing.validateProfile(profile.initial),profile.initial);
+console.log("Default profile checks passed: optional avatar compatibility, separate text/image limits, complete default content round trip.");

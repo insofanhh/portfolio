@@ -1,5 +1,5 @@
 import LZString from "lz-string";
-import { initial, safeUrl, validAvatar, biographyFields, emptyBiography, type Biography, type Profile } from "./profile";
+import { safeUrl, validAvatar, biographyFields, emptyBiography, type Biography, type Profile } from "./profile";
 export const DRAFT_KEY="portfolio-studio-draft-v1";
 export function validateProfile(input: unknown): Profile {
  if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("Dữ liệu hồ sơ không hợp lệ.");
@@ -15,7 +15,10 @@ export function validateProfile(input: unknown): Profile {
   const rows=x[list]; if(!Array.isArray(rows)||rows.length>12) throw new Error("Tối đa 12 mục cho mỗi danh sách.");
   for(const row of rows) { if(!row || typeof row!=="object" || keys.some(k=>typeof row[k]!=="string"||row[k].length>5000)) throw new Error("Nội dung danh sách không hợp lệ."); if("url" in row && row.url && !safeUrl(row.url)) throw new Error("Link dự án chưa hợp lệ."); }
  }
- const result=Object.fromEntries(Object.keys(initial).map(k=>[k,x[k]])) as Profile;
+ // Use the stable schema, not default content: optional fields must remain optional
+ // and avatar data must not count toward the 40,000-character text limit.
+ const keys=["name","role","location","intro","about","email","github","linkedin","cv","available","years","skills","projects","experience"] as const;
+ const result=Object.fromEntries(keys.map(k=>[k,x[k]])) as Profile;
  // Optional for compatibility: old snapshots retain their original shape and IDs.
  if(x.biography!==undefined) result.biography=validateBiography(x.biography);
  if(JSON.stringify(result).length>40000) throw new Error("Hồ sơ quá dài. Vui lòng rút gọn xuống dưới 40.000 ký tự.");

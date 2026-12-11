@@ -6,7 +6,7 @@ import { biographyFields, type Biography, type BiographyField } from "@/lib/prof
 export function BiographyFields({value,onChange}:{value:Biography;onChange:(next:Biography)=>void}) {
  const field=(key:BiographyField,text:string)=>onChange({...value,[key]:text});
  return <>
-  <p className="field-help biography-editor-note">Mọi mục đều không bắt buộc. Mục để trống sẽ được ẩn. Khi tạo link gửi HR, sơ yếu lý lịch cũng được chia sẻ cùng portfolio.</p>
+  <p className="field-help biography-editor-note">Mọi mục đều không bắt buộc. Mục để trống sẽ được ẩn. Khi bật hiển thị, sơ yếu lý lịch được chia sẻ cùng portfolio trong link HR mới.</p>
   <div className="editor-grid">{biographyFields.slice(0,8).map(([key,label])=><Field key={key} label={label} type={key==="phone"?"tel":"text"} value={value[key]} onChange={text=>field(key,text)}/>)}</div>
   {biographyFields.slice(8).map(([key,label])=><Field key={key} label={label} multiline={key!=="maritalStatus"} value={value[key]} onChange={text=>field(key,text)}/>)}
   <h3 className="biography-editor-heading">Thành viên gia đình</h3>

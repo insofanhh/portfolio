@@ -9,6 +9,7 @@ const aliases: Record<string, keyof typeof icons> = {
   node: "nodejs", nodejs: "nodejs",
   postgres: "postgresql", postgresql: "postgresql",
   docker: "docker", figma: "figma", git: "git",
+  php: "php", wordpress: "wordpress", wp: "wordpress", mysql: "mysql",
 };
 
 export function ToolIcon({ name, size = 22 }: { name: string; size?: number }) {

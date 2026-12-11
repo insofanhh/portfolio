@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { validateProfile } from "./sharing";
+import { validateProfile, profileForSharing } from "./sharing";
 import type { Profile } from "./profile";
 
 export const SHARE_ID = /^[A-Za-z0-9_-]{22}$/;
@@ -40,7 +40,7 @@ export async function readShare(id: string): Promise<Profile | null> {
   }
 }
 export async function saveShare(input: unknown): Promise<string> {
-  const profile = validateProfile(input);
+  const profile = profileForSharing(input);
   const contents = JSON.stringify(profile);
   // Reuse identical snapshots; editing produces a different link.
   const id = createHash("sha256").update(contents).digest("base64url").slice(0, 22);

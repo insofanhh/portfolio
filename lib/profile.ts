@@ -16,12 +16,15 @@ export function emptyBiography(): Biography {
   const fields = Object.fromEntries(biographyFields.map(([key]) => [key, ""])) as Record<BiographyField, string>;
   return { ...fields, family: [], customFields: [] };
 }
+export type ProjectLogo = { name: string; image: string; url: string };
 export type Project = { title: string; category: string; description: string; tags: string; result: string; url: string };
 export type Experience = { company: string; role: string; period: string; description: string };
 export type Profile = {
   name: string; role: string; location: string; intro: string; about: string; email: string; github: string; linkedin: string; cv: string;
+  projectLogos?: ProjectLogo[];
   avatar?: string;
   biography?: Biography;
+  biographyVisible?: boolean;
   available: boolean; years: string; skills: string; projects: Project[]; experience: Experience[];
 };
 // Default portfolio content supplied by the owner via JSON backup.
@@ -83,7 +86,18 @@ export const initial: Profile = {
 export function safeUrl(value: string) { try { const u = new URL(value); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } }
 
 export const AVATAR_MAX_LENGTH = 32000;
-export const PROFILE_BODY_MAX_BYTES = 200000;
+export const PROFILE_BODY_MAX_BYTES = 400000;
+export const PROJECT_LOGO_MAX_LENGTH = 24000;
+export const PROJECT_LOGOS_TOTAL_MAX_LENGTH = 120000;
 export function validAvatar(value: unknown): value is string {
  return typeof value === "string" && (value === "" || (value.length <= AVATAR_MAX_LENGTH && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)));
+}
+
+export function projectLogosFor(profile: Pick<Profile, "projectLogos" | "projects">): ProjectLogo[] {
+ return profile.projectLogos ?? profile.projects.map(project=>({name:project.title,image:"",url:project.url}));
+}
+export function validProjectLogoImage(value: unknown): value is string {
+ return typeof value==="string" && (value==="" ||
+  (value.length<=PROJECT_LOGO_MAX_LENGTH && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) ||
+  (value.length<=2000 && Boolean(safeUrl(value))));
 }

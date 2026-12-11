@@ -1,0 +1,31 @@
+
+const assert=require("node:assert/strict");const fs=require("node:fs");const ts=require("typescript");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
+const m={exports:{}};new Function("module","exports",ts.transpileModule(fs.readFileSync("lib/profile.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(m,m.exports);
+const fixture={...m.exports.initial,biography:{...m.exports.emptyBiography(),health:"Synthetic biography visibility check"}};
+(async()=>{const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||"chrome"});try{
+ const owner=await browser.newPage({reducedMotion:"reduce"});const errors=[];owner.on("pageerror",e=>errors.push(e.message));
+ await owner.goto(base);await owner.evaluate(p=>localStorage.setItem("portfolio-studio-draft-v1",JSON.stringify(p)),fixture);await owner.reload();
+ await owner.getByRole("button",{name:"Chỉnh sửa",exact:true}).waitFor();
+ assert.equal((await owner.locator("footer").innerText()).includes("Built with care"),false);
+ assert.equal(await owner.getByRole("link",{name:"Sơ yếu lý lịch ↗",exact:true}).count(),1);
+ const previous=await owner.request.post(base+"/api/shares",{data:fixture});assert.equal(previous.status(),201);const previousId=(await previous.json()).id;
+ await owner.getByRole("button",{name:"Chỉnh sửa",exact:true}).click();await owner.getByRole("tab",{name:"Sơ yếu lý lịch",exact:true}).click();
+ const toggle=owner.getByRole("switch",{name:"Hiển thị sơ yếu lý lịch",exact:true});
+ assert.equal(await toggle.getAttribute("aria-checked"),"true");await toggle.click();
+ await owner.getByRole("button",{name:"Lưu thay đổi",exact:true}).click();await owner.getByRole("dialog").waitFor({state:"hidden"});await owner.reload();
+ await owner.getByRole("button",{name:"Chỉnh sửa",exact:true}).waitFor();assert.equal(await owner.getByRole("link",{name:"Sơ yếu lý lịch ↗",exact:true}).count(),0);
+ const draft=await owner.evaluate(()=>JSON.parse(localStorage.getItem("portfolio-studio-draft-v1")));assert.equal(draft.biographyVisible,false);assert.equal(draft.biography.health,fixture.biography.health);
+ await owner.getByRole("button",{name:"Gửi HR",exact:true}).click();await owner.waitForFunction(()=>document.querySelector(".share-dialog input")?.value.includes("?s="));
+ const link=await owner.locator(".share-dialog input").inputValue();const id=new URL(link).searchParams.get("s");
+ const shared=(await (await owner.request.get(base+"/api/shares/"+id)).json()).profile;assert.equal(shared.biographyVisible,false);assert.equal(Object.hasOwn(shared,"biography"),false);
+ const hr=await browser.newPage({reducedMotion:"reduce"});await hr.goto(link);await hr.waitForFunction(()=>!document.querySelector(".loading-profile"));assert.equal(await hr.getByRole("link",{name:"Sơ yếu lý lịch ↗",exact:true}).count(),0);
+ await hr.goto(base+"/so-yeu-ly-lich?s="+id);await hr.getByRole("heading",{name:"Sơ yếu lý lịch đang ẩn.",exact:true}).waitFor();assert.equal((await hr.locator("body").innerText()).includes(fixture.biography.health),false);assert.equal(await hr.getByRole("button",{name:"Chỉnh sửa",exact:true}).count(),0);
+ await hr.goto(base+"/so-yeu-ly-lich?s="+previousId);await hr.getByText(fixture.biography.health,{exact:true}).waitFor();
+ await owner.goto(base+"/so-yeu-ly-lich");await owner.getByRole("heading",{name:"Sơ yếu lý lịch đang ẩn.",exact:true}).waitFor();
+ await owner.getByRole("button",{name:"Chỉnh sửa",exact:true}).click();const restore=owner.getByRole("switch",{name:"Hiển thị sơ yếu lý lịch",exact:true});assert.equal(await restore.getAttribute("aria-checked"),"false");await restore.click();
+ await owner.getByRole("button",{name:"Lưu thay đổi",exact:true}).click();await owner.getByRole("dialog").waitFor({state:"hidden"});await owner.getByText(fixture.biography.health,{exact:true}).waitFor();
+ await owner.goto(base);await owner.getByRole("button",{name:"Chỉnh sửa",exact:true}).waitFor();assert.equal(await owner.getByRole("link",{name:"Sơ yếu lý lịch ↗",exact:true}).count(),1);
+ assert.deepEqual(errors,[]);console.log("Visibility UI passed: footer slogan removed; legacy defaults; switch persistence; hidden page/footer; local biography retained; shared payload excludes hidden data; previous shares preserved; owner can restore.");
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

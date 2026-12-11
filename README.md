@@ -64,3 +64,11 @@ Xuất/nhập JSON bao gồm sơ yếu lý lịch. Gửi HR tạo bản chụp c
 Ảnh đại diện: chọn Tải ảnh lên trong trình chỉnh sửa (JPG/PNG/WebP tối đa 8 MB). Ảnh được cắt vuông, thu nhỏ và lưu cùng bản nháp, bản sao JSON và snapshot HR. Xóa ảnh để trở lại chữ viết tắt.
 
 Hồ sơ mặc định nằm trong `lib/profile.ts`, bao gồm thông tin liên hệ, dự án, kinh nghiệm và ảnh từ bản sao của chủ website. Người truy cập lần đầu ở cả hai trang dùng hồ sơ này; bản nháp đã lưu trên thiết bị và link HR tiếp tục dùng dữ liệu riêng. Bản sao hiện không có sơ yếu lý lịch nên phần đó để trống.
+
+Logo dự án: Chỉnh sửa → Dự án → Logo các dự án đã góp mặt. Thêm tối đa 12 logo, tải ảnh JPG/PNG/WebP hoặc dán link ảnh, thêm link dự án tùy chọn và đổi thứ tự. Ảnh upload giữ tỉ lệ và nền trong suốt. Hàng logo nằm trong mục 02, chỉ chạy liên tục từ phải qua trái khi tràn chiều rộng; hover/focus dừng để bấm link, người dùng giảm chuyển động có thể cuộn ngang. Hàng chỉ hiển thị ảnh logo trên nền tối đồng bộ với website, có đường phân cách giữa các logo; tên dự án và icon link không hiển thị. Nếu chưa cấu hình riêng, danh sách chỉnh sửa lấy tên/link từ các dự án nổi bật. Mục chưa có ảnh hoặc ảnh lỗi sẽ được ẩn; xóa hết sẽ ẩn hàng. Logo đi cùng bản sao JSON và link HR.
+
+Bật/tắt sơ yếu lý lịch: Chỉnh sửa → Sơ yếu lý lịch → Hiển thị sơ yếu lý lịch. Mặc định bật cho hồ sơ cũ. Tắt sẽ ẩn link footer và nội dung trang, giữ dữ liệu trong bản nháp/JSON để bật lại; link HR mới không chứa dữ liệu sơ yếu lý lịch khi tắt. Các link HR đã tạo giữ nguyên bản chụp tại thời điểm chia sẻ.
+
+Ảnh hero trong khung developer.ts dùng chung ảnh đại diện đã upload, bo góc và nghiêng sang phải; trên điện thoại nhỏ ảnh chuyển xuống sau đoạn code để không đè nội dung. PHP, WordPress (kể cả cách nhập Wordpress/WP) và MySQL dùng SVG Simple Icons CC0 chung cho toolkit và kỹ năng.
+
+Scroll-in: tiêu đề và nội dung trượt nhẹ kèm fade-in, thẻ dự án/thống kê/kỹ năng xuất hiện lần lượt trong cùng một hàng. Hook dùng chung IntersectionObserver cho portfolio và sơ yếu lý lịch; mỗi mục chạy một lần, không can thiệp cuộn trang. CSS mặc định không ẩn nội dung; hỗ trợ trình duyệt không có IntersectionObserver hoặc bật giảm chuyển động; keyboard focus làm mục xuất hiện ngay.

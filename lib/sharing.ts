@@ -1,5 +1,5 @@
 import LZString from "lz-string";
-import { safeUrl, validAvatar, biographyFields, emptyBiography, type Biography, type Profile } from "./profile";
+import { safeUrl, validAvatar, validProjectLogoImage, PROJECT_LOGOS_TOTAL_MAX_LENGTH, biographyFields, emptyBiography, type Biography, type Profile } from "./profile";
 export const DRAFT_KEY="portfolio-studio-draft-v1";
 export function validateProfile(input: unknown): Profile {
  if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("Dữ liệu hồ sơ không hợp lệ.");
@@ -20,19 +20,40 @@ export function validateProfile(input: unknown): Profile {
  const keys=["name","role","location","intro","about","email","github","linkedin","cv","available","years","skills","projects","experience"] as const;
  const result=Object.fromEntries(keys.map(k=>[k,x[k]])) as Profile;
  // Optional for compatibility: old snapshots retain their original shape and IDs.
+ if(x.biographyVisible!==undefined){
+  if(typeof x.biographyVisible!=="boolean")throw new Error("Trạng thái hiển thị sơ yếu lý lịch không hợp lệ.");
+  result.biographyVisible=x.biographyVisible;
+ }
  if(x.biography!==undefined) result.biography=validateBiography(x.biography);
- if(JSON.stringify(result).length>40000) throw new Error("Hồ sơ quá dài. Vui lòng rút gọn xuống dưới 40.000 ký tự.");
+ if(x.projectLogos!==undefined){
+  if(!Array.isArray(x.projectLogos)||x.projectLogos.length>12)throw new Error("Tối đa 12 logo dự án.");
+  let imageLength=0;
+  result.projectLogos=x.projectLogos.map(row=>{
+   if(!row||typeof row!=="object"||Array.isArray(row)||typeof row.name!=="string"||row.name.length>200||typeof row.url!=="string"||row.url.length>2000||!validProjectLogoImage(row.image))throw new Error("Logo dự án không hợp lệ.");
+   if(row.url&&!safeUrl(row.url))throw new Error("Link dự án phải bắt đầu bằng https:// hoặc http://.");
+   if(row.image.startsWith("data:"))imageLength+=row.image.length;
+   return {name:row.name,image:row.image,url:row.url};
+  });
+  if(imageLength>PROJECT_LOGOS_TOTAL_MAX_LENGTH)throw new Error("Tổng dung lượng logo quá lớn. Hãy dùng ảnh nhỏ hơn hoặc link ảnh.");
+ }
+ const textProfile=result.projectLogos?{...result,projectLogos:result.projectLogos.map(row=>({...row,image:row.image.startsWith("data:")?"":row.image}))}:result;
+ if(JSON.stringify(textProfile).length>40000) throw new Error("Hồ sơ quá dài. Vui lòng rút gọn xuống dưới 40.000 ký tự.");
  if(x.avatar!==undefined){if(!validAvatar(x.avatar))throw new Error("Ảnh đại diện không hợp lệ hoặc quá lớn.");result.avatar=x.avatar;}
  return result;
 }
-export function encodeProfile(profile:Profile){ return LZString.compressToEncodedURIComponent(JSON.stringify(validateProfile(profile))); }
-export function decodeProfile(encoded:string){ if(encoded.length>100000) throw new Error("Link hồ sơ quá dài."); const json=LZString.decompressFromEncodedURIComponent(encoded);if(!json || json.length>72050)throw new Error("Link hồ sơ bị thiếu hoặc hỏng.");return validateProfile(JSON.parse(json)); }
+export function profileForSharing(input: unknown): Profile {
+ const result=validateProfile(input);
+ if(result.biographyVisible===false)delete result.biography;
+ return result;
+}
+export function encodeProfile(profile:Profile){ return LZString.compressToEncodedURIComponent(JSON.stringify(profileForSharing(profile))); }
+export function decodeProfile(encoded:string){ if(encoded.length>300000) throw new Error("Link hồ sơ quá dài."); const json=LZString.decompressFromEncodedURIComponent(encoded);if(!json || json.length>193000)throw new Error("Link hồ sơ bị thiếu hoặc hỏng.");return validateProfile(JSON.parse(json)); }
 export function profileLink(profile:Profile){return window.location.origin+window.location.pathname+"#p="+encodeProfile(profile);}
 
 export async function createShortProfileLink(profile: Profile, signal?: AbortSignal): Promise<string> {
  const response = await fetch("/api/shares", {
   method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(validateProfile(profile)), signal,
+  body: JSON.stringify(profileForSharing(profile)), signal,
  });
  let result;
  try { result = await response.json(); } catch { throw new Error("Dịch vụ link ngắn chưa hoạt động trên website này."); }

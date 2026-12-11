@@ -81,3 +81,29 @@ const longTextWithAvatar={...profile.initial,about:"x".repeat(5000),intro:"y".re
 assert.equal(sharing.validateProfile(longTextWithAvatar).avatar,longTextWithAvatar.avatar);
 assert.deepEqual(sharing.validateProfile(profile.initial),profile.initial);
 console.log("Default profile checks passed: optional avatar compatibility, separate text/image limits, complete default content round trip.");
+
+const logo={name:"Dự án mẫu",image:"data:image/png;base64,aGVsbG8=",url:"https://example.com/project"};
+const logoProfile={...p,projectLogos:[logo,{name:"Không có link",image:"https://example.com/logo.svg",url:""}]};
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(logoProfile)),logoProfile);
+assert.deepEqual(sharing.validateProfile({...p,projectLogos:[]}).projectLogos,[]);
+assert.deepEqual(profile.projectLogosFor({...p,projectLogos:[]}),[]);
+assert.deepEqual(profile.projectLogosFor({...p,projectLogos:undefined}),p.projects.map(item=>({name:item.title,image:"",url:item.url})));
+for(const projectLogos of [[{...logo,url:"javascript:alert(1)"}],[{...logo,image:"data:image/svg+xml;base64,PHN2Zz4="}],[{...logo,image:42}],[{...logo,name:42}],[{...logo,image:"data:image/png;base64,"+"a".repeat(24000)}],Array(13).fill(logo),Array(6).fill({...logo,image:"data:image/png;base64,"+"a".repeat(22000)})])assert.throws(()=>sharing.validateProfile({...p,projectLogos}));
+const largeLogoProfile={...p,projectLogos:Array(6).fill({...logo,image:"data:image/png;base64,"+"a".repeat(16000)})};
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(largeLogoProfile)),largeLogoProfile);
+const beforeLogos=sharing.encodeProfile(logoProfile);logoProfile.projectLogos[0]={...logo,name:"Đã sửa"};
+assert.equal(sharing.decodeProfile(beforeLogos).projectLogos[0].name,"Dự án mẫu");
+console.log("Project logos passed: legacy fallback, explicit empty list, backup and sharing round trips, immutable snapshots, URL/format/size validation.");
+
+const hiddenBiography={...p,biographyVisible:false,biography:{...profile.emptyBiography(),health:"Private sample note"}};
+const publicProfile=sharing.profileForSharing(hiddenBiography);
+assert.equal(publicProfile.biographyVisible,false);
+assert.equal(Object.hasOwn(publicProfile,"biography"),false);
+assert.equal(hiddenBiography.biography.health,"Private sample note");
+assert.equal(sharing.validateProfile(hiddenBiography).biography.health,"Private sample note");
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(hiddenBiography)),publicProfile);
+assert.deepEqual(sharing.profileForSharing({...hiddenBiography,biographyVisible:true}),{...hiddenBiography,biographyVisible:true});
+assert.throws(()=>sharing.validateProfile({...p,biographyVisible:"false"}));
+assert.throws(()=>sharing.validateProfile({...p,biographyVisible:null}));
+assert.equal(Object.hasOwn(sharing.validateProfile(p),"biographyVisible"),false);
+console.log("Biography visibility passed: boolean validation, legacy default, local data retention and hidden data omitted from shared snapshots.");

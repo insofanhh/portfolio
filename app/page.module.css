@@ -1,0 +1,17 @@
+.greeting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.greetingText {
+  min-width: 0;
+}
+
+.greetingIcon {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  color: var(--mint, #b5f5d1);
+}

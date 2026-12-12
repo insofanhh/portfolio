@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, UserRound, Heart, Fingerprint, UsersRound, FileText, Pencil, Share2, Eye, MapPin, Mail } from "lucide-react";
-import { initial, emptyBiography, biographyFields, type Profile } from "@/lib/profile";
+import { initial, emptyBiography, biographyFields, educationDetails, safeUrl, type Profile } from "@/lib/profile";
 import { DRAFT_KEY, validateProfile, decodeProfile, fetchSharedProfile, profilePageHref } from "@/lib/sharing";
 import { PortfolioHeader } from "@/components/portfolio-header";
+import { CvExportButton } from "@/components/cv-export";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { useScrollReveal } from "@/components/use-scroll-reveal";
 import { Editor, ShareDialog } from "@/components/portfolio-editor";
@@ -61,11 +62,12 @@ export function BiographyPage() {
  if(!ready)return <output className="loading-profile">Đang mở sơ yếu lý lịch…</output>;
  if(error)return <main className="invalid-share"><FileText size={40}/><h1>Không thể mở hồ sơ này.</h1><p>{error}</p><button className="btn subtle" onClick={()=>window.location.reload()}>Tải lại hồ sơ</button></main>;
  const bio=profile.biography??emptyBiography();
- const personalRows=biographyFields.slice(0,8).map(([key,label])=>[label,bio[key]] as const);
+ const personalRows=[...biographyFields.slice(0,8).map(([key,label])=>[label,bio[key]] as const),...educationDetails.map(([key,label])=>[label,bio[key]??""] as const)];
  const characterRows=biographyFields.slice(8,12).map(([key,label])=>[label,bio[key]] as const);
  const family=bio.family.filter(member=>Object.values(member).some(value=>value.trim()));
  const extra=bio.customFields.filter(row=>row.value.trim());
- const hasPersonal=personalRows.some(([,value])=>value.trim());
+ const certificates=(bio.certificates??[]).filter(row=>Object.values(row).some(value=>value.trim()));
+ const hasPersonal=personalRows.some(([,value])=>value.trim())||certificates.length>0;
  const hasCharacter=characterRows.some(([,value])=>value.trim());
  const hasLife=Boolean(bio.maritalStatus.trim()||bio.health.trim());
  const hasFamily=Boolean(family.length||bio.familyNotes.trim());
@@ -73,12 +75,12 @@ export function BiographyPage() {
  const owner=!shared&&!preview;
  return <>
   <a href="#bio-main" className="skip">Đến nội dung</a>
-  <PortfolioHeader portfolioHref={portfolioHref}/>
+  <PortfolioHeader portfolioHref={portfolioHref} profile={profile}/>
   <main className="shell bio-main" id="bio-main">
    {profile.biographyVisible===false?<div className="biography-hidden"><FileText size={32}/><h1>Sơ yếu lý lịch đang ẩn.</h1><p>{owner?"Bạn có thể bật lại tại Chỉnh sửa → Sơ yếu lý lịch.":"Nội dung này hiện không được hiển thị."}</p><a className="btn subtle" href={portfolioHref}>Xem portfolio <ArrowUpRight size={16}/></a></div>:<>
    <div className="bio-intro reveal"><p className="eyebrow"><span className="live-dot"/> HỒ SƠ CÁ NHÂN</p><h1>Sơ yếu <span>lý lịch.</span></h1><p>Một góc nhìn đầy đủ hơn về con người phía sau những dòng code.</p></div>
    <div className="bio-layout">
-    <aside className="bio-sidebar"><div className="bio-identity reveal" data-reveal="left"><ProfileAvatar name={profile.name} photo={profile.avatar}/><p className="eyebrow">XIN CHÀO, TÔI LÀ</p><h2>{profile.name}</h2><p className="bio-role">{profile.role}</p><div className="bio-identity-contact">{profile.location.trim()&&<p><MapPin size={15}/>{profile.location}</p>}<a href={"mailto:"+profile.email}><Mail size={15}/>{profile.email}</a></div><a className="bio-portfolio-link" href={portfolioHref}>Khám phá portfolio <ArrowUpRight size={16}/></a></div>
+    <aside className="bio-sidebar"><div className="bio-identity reveal" data-reveal="left"><ProfileAvatar name={profile.name} photo={profile.avatar}/><p className="eyebrow">XIN CHÀO, TÔI LÀ</p><h2>{profile.name}</h2><p className="bio-role">{profile.role}</p><div className="bio-identity-contact">{profile.location.trim()&&<p><MapPin size={15}/>{profile.location}</p>}<a href={"mailto:"+profile.email}><Mail size={15}/>{profile.email}</a></div><a className="bio-portfolio-link" href={portfolioHref}>Khám phá portfolio <ArrowUpRight size={16}/></a><CvExportButton profile={profile} className="bio-cv-export"/></div>
      <nav className="bio-nav" aria-label="Các phần sơ yếu lý lịch">
       {(hasPersonal)&&<a href="#personal">01 <span>Thông tin cá nhân</span></a>}
       {(hasCharacter)&&<a href="#character">02 <span>Con người & đam mê</span></a>}
@@ -88,7 +90,7 @@ export function BiographyPage() {
      </nav>
     </aside>
     <div className="bio-sections" data-reveal-group>
-     {(hasPersonal)&&<Card id="personal" number="01" title="Thông tin cá nhân" icon={<UserRound size={21}/>} ><Details rows={personalRows}/></Card>}
+     {(hasPersonal)&&<Card id="personal" number="01" title="Thông tin cá nhân" icon={<UserRound size={21}/>} ><Details rows={personalRows}/>{certificates.length>0&&<section className="bio-certificates" aria-labelledby="certificates-title"><h3 id="certificates-title">Chứng chỉ</h3><div>{certificates.map((certificate,index)=><article className="bio-certificate" key={index}>{certificate.name.trim()&&<h4>{certificate.name}</h4>}{certificate.issuer.trim()&&<p>{certificate.issuer}</p>}{certificate.date.trim()&&<p className="bio-certificate-date">{certificate.date}</p>}{safeUrl(certificate.url)&&<a href={safeUrl(certificate.url)} target="_blank" rel="noopener noreferrer">Xem chứng chỉ <ArrowUpRight size={14}/></a>}</article>)}</div></section>}</Card>}
      {(hasCharacter)&&<Card id="character" number="02" title="Con người & đam mê" icon={<Fingerprint size={21}/>} ><Details rows={characterRows}/></Card>}
      {(hasLife)&&<Card id="life" number="03" title="Cuộc sống & sức khỏe" icon={<Heart size={21}/>} ><Details rows={[["Tình trạng hôn nhân",bio.maritalStatus],["Sức khỏe",bio.health]]}/></Card>}
      {(hasFamily)&&<Card id="family" number="04" title="Gia đình" icon={<UsersRound size={21}/>} >{bio.familyNotes.trim()&&<p className="bio-prose">{bio.familyNotes}</p>}{family.length>0&&<div className="bio-family">{family.map((member,index)=><article className="bio-family-member" key={index}>{(member.name.trim()||member.relationship.trim())&&<div className="bio-family-title">{member.name.trim()&&<h3>{member.name}</h3>}{member.relationship.trim()&&<span>{member.relationship}</span>}</div>}<Details rows={[["Năm sinh",member.birthYear],["Nghề nghiệp",member.occupation],["Học vấn",member.education??""],["Thông tin thêm",member.notes]]}/></article>)}</div>}</Card>}

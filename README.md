@@ -72,3 +72,15 @@ Bật/tắt sơ yếu lý lịch: Chỉnh sửa → Sơ yếu lý lịch → Hi�
 Ảnh hero trong khung developer.ts dùng chung ảnh đại diện đã upload, bo góc và nghiêng sang phải; trên điện thoại nhỏ ảnh chuyển xuống sau đoạn code để không đè nội dung. PHP, WordPress (kể cả cách nhập Wordpress/WP) và MySQL dùng SVG Simple Icons CC0 chung cho toolkit và kỹ năng.
 
 Scroll-in: tiêu đề và nội dung trượt nhẹ kèm fade-in, thẻ dự án/thống kê/kỹ năng xuất hiện lần lượt trong cùng một hàng. Hook dùng chung IntersectionObserver cho portfolio và sơ yếu lý lịch; mỗi mục chạy một lần, không can thiệp cuộn trang. CSS mặc định không ẩn nội dung; hỗ trợ trình duyệt không có IntersectionObserver hoặc bật giảm chuyển động; keyboard focus làm mục xuất hiện ngay.
+
+Xuất CV PDF: nút Xuất CV PDF trong hero, thẻ hồ sơ hoặc Chỉnh sửa → Liên kết. Bố cục A4 một cột, chữ Unicode chọn được, font Noto Sans nhúng cục bộ, link bấm được, số trang và ngắt trang tự động. Có thể chỉnh vị trí ứng tuyển/tóm tắt/link portfolio riêng cho PDF, kèm ảnh tùy chọn, học vấn và dự án khác. PDF gồm thông tin chuyên môn; không xuất thông tin gia đình, hôn nhân, sức khỏe. Khi sơ yếu lý lịch đang ẩn, không lấy điện thoại/học vấn từ phần đó. Xuất ngay trên trình duyệt từ hồ sơ đang hiển thị (hoặc bản nháp chưa lưu trong editor), không dùng dịch vụ chuyển đổi hay API server. PDF/fontkit chỉ được tải khi xuất.
+
+Chế độ tải cho HR: nút ở thanh điều hướng, hero và thẻ hồ sơ tải PDF trực tiếp từ nội dung đang hiển thị, không mở form hay cho sửa tùy chọn. Chỉ nút Xuất CV PDF trong Chỉnh sửa → Liên kết mở hộp tùy chỉnh dành cho chủ hồ sơ. Khi tải lỗi, hiển thị thông báo và cho bấm lại.
+
+Học vấn: Sơ yếu lý lịch có các mục Học vấn (trường/cơ sở đào tạo), Thời gian học, Chuyên ngành và Xếp loại. Các mục tùy chọn đi cùng bản sao/link HR và phần học vấn trong PDF; dữ liệu cũ vẫn dùng được. CV A4 dùng bố cục gọn, tận dụng trang trước rồi mới sang trang tiếp theo; chỉ giữ tiêu đề cùng vài dòng đầu, không đẩy nguyên dự án/kinh nghiệm dài sang trang mới.
+
+Chứng chỉ: thêm/xóa tối đa 12 mục trong Chỉnh sửa → Sơ yếu lý lịch, gồm tên, đơn vị cấp, thời gian cấp (ví dụ 07/2024) và link minh chứng HTTP/HTTPS tùy chọn. Chứng chỉ hiện ngay dưới học vấn trên trang sơ yếu lý lịch và CV PDF; mục/trường trống được ẩn. Dữ liệu được lưu cùng bản nháp, JSON và snapshot HR. Chủ hồ sơ có thể bỏ kèm chứng chỉ tại Chỉnh sửa → Liên kết → Xuất CV PDF. Nút tải CV công khai vẫn tải trực tiếp; khi ẩn sơ yếu lý lịch, chứng chỉ không được xuất hay đưa vào link HR mới.
+
+Khách hàng dự án: nhập tại Chỉnh sửa → Dự án → Khách hàng. Trường tùy chọn hiển thị dưới tên dự án nổi bật trên website và trong phần dự án của CV PDF, tự ẩn khi để trống. Nội dung được lưu cùng bản nháp, JSON và snapshot HR; hồ sơ cũ không cần bổ sung trường này.
+
+Thông tin mặc định đã cập nhật theo bản sao JSON mới do chủ website cung cấp, gồm ảnh, dự án/khách hàng, logo, kinh nghiệm, học vấn/xếp loại, chứng chỉ và sơ yếu lý lịch. Bản nháp đã lưu trên thiết bị vẫn được ưu tiên; trình duyệt chưa có bản nháp sử dụng dữ liệu mặc định này.

@@ -10,6 +10,9 @@ function load(file, overrides={}) {
 const profile=load("lib/profile.ts");
 const sharing=load("lib/sharing.ts",{"./profile":profile});
 const p=structuredClone(profile.initial);
+// Keep legacy compatibility fixtures independent of the owner's current content.
+delete p.biography;delete p.projectLogos;delete p.biographyVisible;
+for(const project of p.projects)delete project.client;
 p.name="Trần Ánh 🌱";p.about="Kỹ sư phần mềm\nTôi yêu TypeScript & thiết kế.";
 const encoded=sharing.encodeProfile(p);
 assert.deepEqual(sharing.decodeProfile(encoded),p);
@@ -107,3 +110,33 @@ assert.throws(()=>sharing.validateProfile({...p,biographyVisible:"false"}));
 assert.throws(()=>sharing.validateProfile({...p,biographyVisible:null}));
 assert.equal(Object.hasOwn(sharing.validateProfile(p),"biographyVisible"),false);
 console.log("Biography visibility passed: boolean validation, legacy default, local data retention and hidden data omitted from shared snapshots.");
+
+const educationProfile={...p,biography:{...profile.emptyBiography(),education:"FPT Polytechnic",educationPeriod:"2011/10 - 2014/09",educationMajor:"Website, Mobile Programming"}};
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(educationProfile)),educationProfile);
+for(const key of ["educationPeriod","educationMajor"]){
+ assert.throws(()=>sharing.validateProfile({...educationProfile,biography:{...educationProfile.biography,[key]:42}}));
+ assert.throws(()=>sharing.validateProfile({...educationProfile,biography:{...educationProfile.biography,[key]:"x".repeat(5001)}}));
+}
+const oldEducation={...profile.emptyBiography(),education:"Legacy school"};
+assert.deepEqual(sharing.validateBiography(oldEducation),oldEducation);
+console.log("Education details passed: period and major round trips, invalid inputs rejected, old snapshot shape unchanged.");
+
+const certificate={name:"Lập trình OOP PHP",issuer:"Techchain",date:"07/2024",url:"https://example.com/certificate"};
+const certified={...educationProfile,biography:{...educationProfile.biography,educationGrade:"Giỏi",certificates:[certificate]}};
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(certified)),certified);
+assert.deepEqual(sharing.validateProfile(JSON.parse(JSON.stringify(certified))),certified);
+assert.deepEqual(sharing.validateBiography(oldEducation),oldEducation);
+assert.equal(Object.hasOwn(sharing.validateBiography(oldEducation),"certificates"),false);
+for(const educationGrade of [42,"x".repeat(5001)])assert.throws(()=>sharing.validateBiography({...oldEducation,educationGrade}));
+for(const certificates of [null,{},Array(13).fill(certificate),[{name:"Incomplete"}], [{...certificate,url:"javascript:alert(1)"}], [{...certificate,url:"data:text/html,hello"}], [{...certificate,date:42}], [{...certificate,name:"x".repeat(5001)}]])assert.throws(()=>sharing.validateBiography({...oldEducation,certificates}));
+assert.deepEqual(sharing.validateBiography({...oldEducation,certificates:[{...certificate,unknown:"drop"}]}).certificates,[certificate]);
+assert.equal(sharing.profileForSharing({...certified,biographyVisible:false}).biography,undefined);
+console.log("Certificates and classification passed: backup/share round trips, legacy shape, validation, safe links and hidden biography.");
+
+const clientProfile={...p,projects:p.projects.map((item,index)=>index===0?{...item,client:"Khách hàng Việt Nam & Singapore"}:item)};
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(clientProfile)),clientProfile);
+assert.deepEqual(sharing.validateProfile(JSON.parse(JSON.stringify(clientProfile))),clientProfile);
+assert.equal(Object.hasOwn(sharing.validateProfile(p).projects[0],"client"),false);
+for(const client of [null,42,{},"x".repeat(5001)])assert.throws(()=>sharing.validateProfile({...p,projects:[{...p.projects[0],client}]}));
+assert.equal(sharing.validateProfile({...p,projects:[{...p.projects[0],client:""}]}).projects[0].client,"");
+console.log("Project clients passed: optional legacy field, Unicode backup/share round trips and validation.");

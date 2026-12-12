@@ -1,5 +1,5 @@
 import LZString from "lz-string";
-import { safeUrl, validAvatar, validProjectLogoImage, PROJECT_LOGOS_TOTAL_MAX_LENGTH, biographyFields, emptyBiography, type Biography, type Profile } from "./profile";
+import { safeUrl, validAvatar, validProjectLogoImage, PROJECT_LOGOS_TOTAL_MAX_LENGTH, biographyFields, educationDetails, emptyBiography, type Biography, type Profile } from "./profile";
 export const DRAFT_KEY="portfolio-studio-draft-v1";
 export function validateProfile(input: unknown): Profile {
  if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("Dữ liệu hồ sơ không hợp lệ.");
@@ -13,7 +13,7 @@ export function validateProfile(input: unknown): Profile {
  for(const k of ["cv","github","linkedin"]) if(x[k]&&!safeUrl(x[k] as string)) throw new Error("Liên kết phải bắt đầu bằng https:// hoặc http://.");
  for(const [list,keys] of [["projects",["title","category","description","tags","result","url"]],["experience",["company","role","period","description"]]] as const){
   const rows=x[list]; if(!Array.isArray(rows)||rows.length>12) throw new Error("Tối đa 12 mục cho mỗi danh sách.");
-  for(const row of rows) { if(!row || typeof row!=="object" || keys.some(k=>typeof row[k]!=="string"||row[k].length>5000)) throw new Error("Nội dung danh sách không hợp lệ."); if("url" in row && row.url && !safeUrl(row.url)) throw new Error("Link dự án chưa hợp lệ."); }
+  for(const row of rows) { if(!row || typeof row!=="object" || keys.some(k=>typeof row[k]!=="string"||row[k].length>5000)) throw new Error("Nội dung danh sách không hợp lệ."); if("url" in row && row.url && !safeUrl(row.url)) throw new Error("Link dự án chưa hợp lệ."); if(list==="projects"&&"client" in row&&(typeof row.client!=="string"||row.client.length>5000))throw new Error("Thông tin khách hàng không hợp lệ."); }
  }
  // Use the stable schema, not default content: optional fields must remain optional
  // and avatar data must not count toward the 40,000-character text limit.
@@ -78,6 +78,19 @@ export function validateBiography(input: unknown): Biography {
   if(x[key]===undefined) continue;
   if(typeof x[key]!=="string" || x[key].length>5000) throw new Error("Thông tin không hợp lệ: "+label);
   result[key]=x[key];
+ }
+ for(const [key,label] of educationDetails){
+  if(x[key]===undefined)continue;
+  if(typeof x[key]!=="string"||x[key].length>5000)throw new Error("Thông tin không hợp lệ: "+label);
+  result[key]=x[key];
+ }
+ if(x.certificates!==undefined){
+  if(!Array.isArray(x.certificates)||x.certificates.length>12)throw new Error("Tối đa 12 chứng chỉ.");
+  result.certificates=x.certificates.map(row=>{
+   if(!row||typeof row!=="object"||Array.isArray(row)||["name","issuer","date","url"].some(key=>typeof row[key]!=="string"||row[key].length>5000))throw new Error("Thông tin chứng chỉ không hợp lệ.");
+   if(row.url&&!safeUrl(row.url))throw new Error("Link chứng chỉ phải bắt đầu bằng https:// hoặc http://.");
+   return {name:row.name,issuer:row.issuer,date:row.date,url:row.url};
+  });
  }
  for(const [list,keys] of [["family",["name","relationship","birthYear","occupation","notes"]],["customFields",["label","value"]]] as const){
   const rows=x[list]===undefined?[]:x[list];

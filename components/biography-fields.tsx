@@ -1,13 +1,20 @@
 "use client";
 import { Plus, Trash2 } from "lucide-react";
 import { Field } from "@/components/editor-field";
-import { biographyFields, type Biography, type BiographyField } from "@/lib/profile";
+import { biographyFields, educationDetails, type EducationDetail, type Biography, type BiographyField } from "@/lib/profile";
 
 export function BiographyFields({value,onChange}:{value:Biography;onChange:(next:Biography)=>void}) {
- const field=(key:BiographyField,text:string)=>onChange({...value,[key]:text});
+ const field=(key:BiographyField|EducationDetail,text:string)=>onChange({...value,[key]:text});
  return <>
   <p className="field-help biography-editor-note">Mọi mục đều không bắt buộc. Mục để trống sẽ được ẩn. Khi bật hiển thị, sơ yếu lý lịch được chia sẻ cùng portfolio trong link HR mới.</p>
   <div className="editor-grid">{biographyFields.slice(0,8).map(([key,label])=><Field key={key} label={label} type={key==="phone"?"tel":"text"} value={value[key]} onChange={text=>field(key,text)}/>)}</div>
+  <div className="editor-grid">{educationDetails.map(([key,label])=><Field key={key} label={label} value={value[key]??""} onChange={text=>field(key,text)}/>)}</div>
+  <h3 className="biography-editor-heading">Chứng chỉ</h3>
+  {(value.certificates??[]).map((certificate,index)=><div className="editor-item" key={index}>
+   <div className="item-heading"><b>Chứng chỉ {index+1}</b><button type="button" aria-label={"Xóa chứng chỉ "+(index+1)} onClick={()=>onChange({...value,certificates:value.certificates?.filter((_,i)=>i!==index)})}><Trash2 size={16}/></button></div>
+   <div className="editor-grid">{([["name","Tên chứng chỉ"],["issuer","Đơn vị cấp"],["date","Thời gian cấp"],["url","Link minh chứng"]] as const).map(([key,label])=><Field key={key} label={label} type={key==="url"?"url":"text"} value={certificate[key]} onChange={text=>onChange({...value,certificates:value.certificates?.map((row,i)=>i===index?{...row,[key]:text}:row)})}/>)}</div>
+  </div>)}
+  <button className="btn subtle add-item" type="button" disabled={(value.certificates?.length??0)>=12} onClick={()=>onChange({...value,certificates:[...(value.certificates??[]),{name:"",issuer:"",date:"",url:""}]})}><Plus size={16}/>Thêm chứng chỉ</button>
   {biographyFields.slice(8).map(([key,label])=><Field key={key} label={label} multiline={key!=="maritalStatus"} value={value[key]} onChange={text=>field(key,text)}/>)}
   <h3 className="biography-editor-heading">Thành viên gia đình</h3>
   {value.family.map((member,index)=><div className="editor-item" key={index}>

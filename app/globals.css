@@ -118,6 +118,7 @@
 .bio-family-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .bio-family-title h3{font-size:16px;font-weight:500;overflow-wrap:anywhere;min-width:0}
 .bio-family-title>span{font-size:11px;line-height:1.5;background:#b5f5d110;color:#b5dfc4;padding:5px 10px;border-radius:20px;overflow-wrap:anywhere;max-width:100%}
+.bio-certificates{margin-top:26px;padding-top:24px;border-top:1px solid #2a3e30}.bio-certificates>h3{font-size:16px;color:var(--mint);margin-bottom:16px}.bio-certificate{padding:16px 0;border-bottom:1px solid #2a3e30;min-width:0;overflow-wrap:anywhere}.bio-certificate:first-child{padding-top:0}.bio-certificate:last-child{padding-bottom:0;border-bottom:0}.bio-certificate h4{font-size:14px;font-weight:500;line-height:1.7;white-space:pre-wrap}.bio-certificate p{font-size:12px;color:var(--muted);line-height:1.8;white-space:pre-wrap}.bio-certificate a{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mint);margin-top:6px}.bio-certificate a:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
 .bio-empty-title{font-size:25px;margin-block:20px}.bio-card>.btn{margin-top:22px}
 .biography-editor-note{margin-bottom:20px}.biography-editor-heading{font-size:16px;color:var(--mint);margin-block:24px 18px}
 .bio-dismiss{margin-left:15px;background:transparent;color:inherit;font-size:20px}
@@ -195,3 +196,24 @@
 .hero-visual .orbit{max-width:100%;height:auto;aspect-ratio:1}
 
 @media(max-width:760px){.about-grid>div{min-width:0}.socials{flex-wrap:wrap;gap:18px 22px}}
+
+.hero-actions{flex-wrap:wrap}
+.bio-cv-export{width:100%;margin-top:18px;padding:12px;font-size:12px}
+.cv-export-dialog[data-slot="dialog-content"]{width:min(640px,calc(100% - 24px));max-width:640px;max-height:calc(100dvh - 24px);padding:26px;display:flex;flex-direction:column;gap:12px;border:1px solid #3a4e40;overflow:hidden}
+.cv-export-dialog>[data-slot="dialog-description"]{font-size:14px;line-height:1.7;color:#9bae9f;flex-shrink:0}
+.cv-export-form{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.cv-export-scroll{min-height:0;max-height:58dvh;overflow:auto;padding:4px 8px 16px 2px;scrollbar-width:thin;scrollbar-color:#476651 transparent}
+.cv-format-note{display:flex;gap:13px;align-items:center;padding:16px;background:#17291d;border:1px solid #33513d;border-radius:9px;margin:8px 0 24px;color:var(--mint)}
+.cv-format-note b{display:block;font-size:14px;font-weight:500}.cv-format-note span{display:block;font-size:11px;line-height:1.7;color:#a4bdad;margin-top:5px}
+.cv-export-checks{display:grid;gap:14px;padding-block:20px 4px}
+.cv-export-checks>div{display:flex;align-items:center;gap:10px;font-size:13px;color:#c5d9cd}.cv-export-checks label{cursor:pointer;line-height:1.6}
+.cv-export-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;border-top:1px solid #334838;padding-top:18px}
+.cv-export-footer>.btn{flex-shrink:0}.cv-export-form>.form-error{flex-shrink:0;max-height:66px;overflow:auto}
+.cv-export-done{display:flex;align-items:center;gap:6px;color:var(--mint);font-size:12px;line-height:1.6}
+.cv-export-spinner{animation:rotate 1s linear infinite}
+@media(max-width:760px){.cv-export-dialog[data-slot="dialog-content"]{padding:20px}.cv-format-note{padding:12px;gap:10px;margin-bottom:20px}.cv-format-note span{font-size:10px}.cv-export-scroll{max-height:52dvh}.cv-export-footer{gap:10px}.cv-export-footer .btn{padding:12px 14px;font-size:12px}.cv-export-footer .field-help{font-size:11px}}
+
+.header-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}.nav-cv-export.btn{padding:0;width:42px;height:42px;border-color:#3c4840;color:var(--mint)}.nav-cv-export.btn:hover{background:#b5f5d10b;transform:none}
+@media(max-width:760px){.header-actions{gap:8px}.header-actions .nav-contact{padding:10px 12px;gap:8px;font-size:13px}.header .logo{font-size:20px;gap:7px}.header .logo>svg{width:22px;height:22px}.header-actions .nav-contact>svg{display:none}}
+
+.project-client{margin-top:12px;font-size:12px;line-height:1.7;color:#c0d2c7;overflow-wrap:anywhere;white-space:pre-wrap}.project-client>span{color:#829b8c}

@@ -1,0 +1,38 @@
+.actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.actions > .download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  flex: 0 0 42px;
+  border-color: #3c4840;
+  color: var(--mint);
+}
+
+.actions > .download:hover {
+  background: #b5f5d10b;
+  transform: none;
+}
+
+.actions > .contact {
+  height: 42px;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .actions { gap: 8px; }
+  .actions > .contact { padding: 10px 12px; gap: 8px; font-size: 13px; }
+  .actions > .contact > svg { display: none; }
+  .header :global(.logo) { font-size: 20px; gap: 7px; }
+  .header :global(.logo) > svg { width: 22px; height: 22px; }
+}

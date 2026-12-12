@@ -213,7 +213,4 @@
 .cv-export-spinner{animation:rotate 1s linear infinite}
 @media(max-width:760px){.cv-export-dialog[data-slot="dialog-content"]{padding:20px}.cv-format-note{padding:12px;gap:10px;margin-bottom:20px}.cv-format-note span{font-size:10px}.cv-export-scroll{max-height:52dvh}.cv-export-footer{gap:10px}.cv-export-footer .btn{padding:12px 14px;font-size:12px}.cv-export-footer .field-help{font-size:11px}}
 
-.header-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}.nav-cv-export.btn{padding:0;width:42px;height:42px;border-color:#3c4840;color:var(--mint)}.nav-cv-export.btn:hover{background:#b5f5d10b;transform:none}
-@media(max-width:760px){.header-actions{gap:8px}.header-actions .nav-contact{padding:10px 12px;gap:8px;font-size:13px}.header .logo{font-size:20px;gap:7px}.header .logo>svg{width:22px;height:22px}.header-actions .nav-contact>svg{display:none}}
-
 .project-client{margin-top:12px;font-size:12px;line-height:1.7;color:#c0d2c7;overflow-wrap:anywhere;white-space:pre-wrap}.project-client>span{color:#829b8c}

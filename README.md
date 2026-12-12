@@ -73,7 +73,7 @@ Bật/tắt sơ yếu lý lịch: Chỉnh sửa → Sơ yếu lý lịch → Hi�
 
 Scroll-in: tiêu đề và nội dung trượt nhẹ kèm fade-in, thẻ dự án/thống kê/kỹ năng xuất hiện lần lượt trong cùng một hàng. Hook dùng chung IntersectionObserver cho portfolio và sơ yếu lý lịch; mỗi mục chạy một lần, không can thiệp cuộn trang. CSS mặc định không ẩn nội dung; hỗ trợ trình duyệt không có IntersectionObserver hoặc bật giảm chuyển động; keyboard focus làm mục xuất hiện ngay.
 
-Xuất CV PDF: nút Xuất CV PDF trong hero, thẻ hồ sơ hoặc Chỉnh sửa → Liên kết. Bố cục A4 một cột, chữ Unicode chọn được, font Noto Sans nhúng cục bộ, link bấm được, số trang và ngắt trang tự động. Có thể chỉnh vị trí ứng tuyển/tóm tắt/link portfolio riêng cho PDF, kèm ảnh tùy chọn, học vấn và dự án khác. PDF gồm thông tin chuyên môn; không xuất thông tin gia đình, hôn nhân, sức khỏe. Khi sơ yếu lý lịch đang ẩn, không lấy điện thoại/học vấn từ phần đó. Xuất ngay trên trình duyệt từ hồ sơ đang hiển thị (hoặc bản nháp chưa lưu trong editor), không dùng dịch vụ chuyển đổi hay API server. PDF/fontkit chỉ được tải khi xuất.
+Xuất CV PDF: tải trực tiếp từ icon trên thanh điều hướng hoặc thẻ hồ sơ; chủ hồ sơ tùy chỉnh tại Chỉnh sửa → Liên kết → Xuất CV PDF. Bố cục A4 một cột, chữ Unicode chọn được, font Noto Sans nhúng cục bộ, link bấm được, số trang và ngắt trang tự động. Có thể chỉnh vị trí ứng tuyển/tóm tắt/link portfolio riêng cho PDF, kèm ảnh tùy chọn, học vấn và dự án khác. PDF gồm thông tin chuyên môn; không xuất thông tin gia đình, hôn nhân, sức khỏe. Khi sơ yếu lý lịch đang ẩn, không lấy điện thoại/học vấn từ phần đó. Xuất ngay trên trình duyệt từ hồ sơ đang hiển thị (hoặc bản nháp chưa lưu trong editor), không dùng dịch vụ chuyển đổi hay API server. PDF/fontkit chỉ được tải khi xuất.
 
 Chế độ tải cho HR: nút ở thanh điều hướng, hero và thẻ hồ sơ tải PDF trực tiếp từ nội dung đang hiển thị, không mở form hay cho sửa tùy chọn. Chỉ nút Xuất CV PDF trong Chỉnh sửa → Liên kết mở hộp tùy chỉnh dành cho chủ hồ sơ. Khi tải lỗi, hiển thị thông báo và cho bấm lại.
 
@@ -84,3 +84,5 @@ Chứng chỉ: thêm/xóa tối đa 12 mục trong Chỉnh sửa → Sơ yếu l
 Khách hàng dự án: nhập tại Chỉnh sửa → Dự án → Khách hàng. Trường tùy chọn hiển thị dưới tên dự án nổi bật trên website và trong phần dự án của CV PDF, tự ẩn khi để trống. Nội dung được lưu cùng bản nháp, JSON và snapshot HR; hồ sơ cũ không cần bổ sung trường này.
 
 Thông tin mặc định đã cập nhật theo bản sao JSON mới do chủ website cung cấp, gồm ảnh, dự án/khách hàng, logo, kinh nghiệm, học vấn/xếp loại, chứng chỉ và sơ yếu lý lịch. Bản nháp đã lưu trên thiết bị vẫn được ưu tiên; trình duyệt chưa có bản nháp sử dụng dữ liệu mặc định này.
+
+Header dùng CSS Module gắn trực tiếp với component để cụm tải CV/Kết nối luôn nằm cùng hàng, cùng chiều cao trên desktop và mobile. Hero khôi phục nút Xem CV khi có link hoặc Xem kinh nghiệm khi chưa có link; tải PDF trực tiếp vẫn nằm trên thanh điều hướng.

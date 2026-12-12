@@ -1,5 +1,5 @@
 import LZString from "lz-string";
-import { safeUrl, validAvatar, validProjectLogoImage, PROJECT_LOGOS_TOTAL_MAX_LENGTH, biographyFields, educationDetails, emptyBiography, type Biography, type Profile } from "./profile";
+import { safeUrl, validAvatar, validProjectLogoImage, validProjectCover, PROJECT_COVERS_TOTAL_MAX_LENGTH, PROJECT_LOGOS_TOTAL_MAX_LENGTH, biographyFields, educationDetails, emptyBiography, type Biography, type Profile } from "./profile";
 export const DRAFT_KEY="portfolio-studio-draft-v1";
 export function validateProfile(input: unknown): Profile {
  if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("Dữ liệu hồ sơ không hợp lệ.");
@@ -15,6 +15,13 @@ export function validateProfile(input: unknown): Profile {
   const rows=x[list]; if(!Array.isArray(rows)||rows.length>12) throw new Error("Tối đa 12 mục cho mỗi danh sách.");
   for(const row of rows) { if(!row || typeof row!=="object" || keys.some(k=>typeof row[k]!=="string"||row[k].length>5000)) throw new Error("Nội dung danh sách không hợp lệ."); if("url" in row && row.url && !safeUrl(row.url)) throw new Error("Link dự án chưa hợp lệ."); if(list==="projects"&&"client" in row&&(typeof row.client!=="string"||row.client.length>5000))throw new Error("Thông tin khách hàng không hợp lệ."); }
  }
+ let coverLength=0;
+ for(const row of x.projects as Profile["projects"]){
+  if(row.coverImage===undefined)continue;
+  if(!validProjectCover(row.coverImage))throw new Error("Ảnh website dự án không hợp lệ. Chọn JPG, PNG, WebP hoặc link HTTP/HTTPS.");
+  if(row.coverImage.startsWith("data:"))coverLength+=row.coverImage.length;
+ }
+ if(coverLength>PROJECT_COVERS_TOTAL_MAX_LENGTH)throw new Error("Tổng dung lượng ảnh dự án quá lớn. Hãy dùng link ảnh hoặc ảnh nhỏ hơn.");
  // Use the stable schema, not default content: optional fields must remain optional
  // and avatar data must not count toward the 40,000-character text limit.
  const keys=["name","role","location","intro","about","email","github","linkedin","cv","available","years","skills","projects","experience"] as const;
@@ -36,7 +43,8 @@ export function validateProfile(input: unknown): Profile {
   });
   if(imageLength>PROJECT_LOGOS_TOTAL_MAX_LENGTH)throw new Error("Tổng dung lượng logo quá lớn. Hãy dùng ảnh nhỏ hơn hoặc link ảnh.");
  }
- const textProfile=result.projectLogos?{...result,projectLogos:result.projectLogos.map(row=>({...row,image:row.image.startsWith("data:")?"":row.image}))}:result;
+ const textProfile={...result,projects:result.projects.map(row=>row.coverImage?.startsWith("data:")?{...row,coverImage:""}:row)};
+ if(result.projectLogos)textProfile.projectLogos=result.projectLogos.map(row=>({...row,image:row.image.startsWith("data:")?"":row.image}));
  if(JSON.stringify(textProfile).length>40000) throw new Error("Hồ sơ quá dài. Vui lòng rút gọn xuống dưới 40.000 ký tự.");
  if(x.avatar!==undefined){if(!validAvatar(x.avatar))throw new Error("Ảnh đại diện không hợp lệ hoặc quá lớn.");result.avatar=x.avatar;}
  return result;
@@ -47,7 +55,7 @@ export function profileForSharing(input: unknown): Profile {
  return result;
 }
 export function encodeProfile(profile:Profile){ return LZString.compressToEncodedURIComponent(JSON.stringify(profileForSharing(profile))); }
-export function decodeProfile(encoded:string){ if(encoded.length>300000) throw new Error("Link hồ sơ quá dài."); const json=LZString.decompressFromEncodedURIComponent(encoded);if(!json || json.length>193000)throw new Error("Link hồ sơ bị thiếu hoặc hỏng.");return validateProfile(JSON.parse(json)); }
+export function decodeProfile(encoded:string){ if(encoded.length>400000) throw new Error("Link hồ sơ quá dài."); const json=LZString.decompressFromEncodedURIComponent(encoded);if(!json || json.length>300000)throw new Error("Link hồ sơ bị thiếu hoặc hỏng.");return validateProfile(JSON.parse(json)); }
 export function profileLink(profile:Profile){return window.location.origin+window.location.pathname+"#p="+encodeProfile(profile);}
 
 export async function createShortProfileLink(profile: Profile, signal?: AbortSignal): Promise<string> {

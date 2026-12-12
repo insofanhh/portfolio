@@ -150,7 +150,7 @@ export async function buildCvPdf(input:Profile,options:CvOptions,assets:CvAssets
   });
   if(certificates.length){section("CHỨNG CHỈ",certificates[0]);certificates.forEach(blocks=>drawBlocks(blocks));}
  }
- const projects=profile.projects.filter(item=>Object.values(item).some(value=>value.trim())).map(item=>{
+ const projects=profile.projects.filter(item=>[item.title,item.category,item.client??"",item.description,item.tags,item.result,item.url].some(value=>value.trim())).map(item=>{
   const blocks:Block[]=[{text:item.title,size:11,bold:true,gap:2},{text:item.category,size:8.9,color:MUTED,gap:2}];
   if(item.client?.trim())blocks.push({text:"Khách hàng: "+item.client,size:9,color:MUTED,gap:2});
   if(item.description.trim())blocks.push({text:item.description,gap:2});

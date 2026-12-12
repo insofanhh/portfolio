@@ -21,7 +21,7 @@ export function emptyBiography(): Biography {
   return { ...fields, family: [], customFields: [] };
 }
 export type ProjectLogo = { name: string; image: string; url: string };
-export type Project = { title: string; category: string; client?: string; description: string; tags: string; result: string; url: string };
+export type Project = { title: string; category: string; client?: string; coverImage?: string; description: string; tags: string; result: string; url: string };
 export type Experience = { company: string; role: string; period: string; description: string };
 export type Profile = {
   name: string; role: string; location: string; intro: string; about: string; email: string; github: string; linkedin: string; cv: string;
@@ -53,6 +53,7 @@ export const initial: Profile = {
       "tags": "PHP, Laravel, MySQL, AWS",
       "result": "Zrooom là một đơn vị quy mô vừa và nhỏ (tầm trung) có hoạt động thực tế trong ngành co-living tại Singapore.",
       "url": "https://www.zrooom.com/",
+      "coverImage": "/project-previews/zrooom.jpg",
       "client": "ZRooom™"
     },
     {
@@ -62,6 +63,7 @@ export const initial: Profile = {
       "tags": "TypeScript, JavaScrip, React 19, Next.js, MySQL, TiDB Cloud, Pusher, Leaflet, MapLibre GL, Goong API, Web Push API, Vercel, Git",
       "result": "Dự án đã hoàn thành khoảng 90% và chuẩn bị triển khai, quảng bá vào đầu năm 2027",
       "url": "https://github.com/insofanhh/cotoom",
+      "coverImage": "/project-previews/cotoom.jpg",
       "client": "D2 Travel"
     },
     {
@@ -71,6 +73,7 @@ export const initial: Profile = {
       "tags": "PHP, WordPress, WooCommerce, MySQL, Flatsome, Google OAuth, Laragon",
       "result": "Khách hàng hài lòng, đưa Hulmac trở thành website bán đồ da thủ công chính và tạo ra những doanh thu thực tế với một website ecommerce",
       "url": "https://hulmac.vn/",
+      "coverImage": "/project-previews/hulmac.jpg",
       "client": "Khách hàng cá nhân"
     }
   ],
@@ -166,6 +169,25 @@ export const AVATAR_MAX_LENGTH = 32000;
 export const PROFILE_BODY_MAX_BYTES = 400000;
 export const PROJECT_LOGO_MAX_LENGTH = 24000;
 export const PROJECT_LOGOS_TOTAL_MAX_LENGTH = 120000;
+export const PROJECT_COVER_MAX_LENGTH = 32000;
+export const PROJECT_COVERS_TOTAL_MAX_LENGTH = 96000;
+export function validProjectCover(value: unknown): value is string {
+ return typeof value==="string"&&(value===""||
+  (value.length<=PROJECT_COVER_MAX_LENGTH&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))||
+  /^\/project-previews\/[a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp)$/i.test(value)||
+  (value.length<=2000&&Boolean(safeUrl(value))));
+}
+export function projectCoverFor(project: Pick<Project,"url"|"coverImage">): string {
+ if(project.coverImage!==undefined)return validProjectCover(project.coverImage)?project.coverImage:"";
+ // Older drafts and immutable snapshots can use the bundled website previews.
+ try{
+  const url=new URL(project.url),host=url.hostname.toLowerCase().replace(/^www\./,"");
+  if(host==="zrooom.com")return "/project-previews/zrooom.jpg";
+  if(host==="hulmac.vn")return "/project-previews/hulmac.jpg";
+  if(host==="cotoom.vercel.app"||(host==="github.com"&&url.pathname.replace(/\/$/,"").toLowerCase()==="/insofanhh/cotoom"))return "/project-previews/cotoom.jpg";
+ }catch{}
+ return "";
+}
 export function validAvatar(value: unknown): value is string {
  return typeof value === "string" && (value === "" || (value.length <= AVATAR_MAX_LENGTH && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)));
 }

@@ -12,7 +12,7 @@ const sharing=load("lib/sharing.ts",{"./profile":profile});
 const p=structuredClone(profile.initial);
 // Keep legacy compatibility fixtures independent of the owner's current content.
 delete p.biography;delete p.projectLogos;delete p.biographyVisible;
-for(const project of p.projects)delete project.client;
+for(const project of p.projects){delete project.client;delete project.coverImage;}
 p.name="Trần Ánh 🌱";p.about="Kỹ sư phần mềm\nTôi yêu TypeScript & thiết kế.";
 const encoded=sharing.encodeProfile(p);
 assert.deepEqual(sharing.decodeProfile(encoded),p);
@@ -140,3 +140,17 @@ assert.equal(Object.hasOwn(sharing.validateProfile(p).projects[0],"client"),fals
 for(const client of [null,42,{},"x".repeat(5001)])assert.throws(()=>sharing.validateProfile({...p,projects:[{...p.projects[0],client}]}));
 assert.equal(sharing.validateProfile({...p,projects:[{...p.projects[0],client:""}]}).projects[0].client,"");
 console.log("Project clients passed: optional legacy field, Unicode backup/share round trips and validation.");
+
+const cover="data:image/webp;base64,"+"a".repeat(30000);
+const covers={...p,projects:p.projects.slice(0,3).map(item=>({...item,coverImage:cover})),projectLogos:Array(6).fill({...logo,image:"data:image/png;base64,"+"b".repeat(16000)})};
+assert.deepEqual(sharing.decodeProfile(sharing.encodeProfile(covers)),covers);
+assert.deepEqual(sharing.validateProfile(JSON.parse(JSON.stringify(covers))),covers);
+assert.equal(Object.hasOwn(sharing.validateProfile(p).projects[0],"coverImage"),false);
+for(const coverImage of [null,42,"javascript:alert(1)","data:image/svg+xml;base64,PHN2Zz4=","/project-previews/../secret.jpg","//evil.example/image.png","data:image/png;base64,"+"a".repeat(32000)])assert.throws(()=>sharing.validateProfile({...p,projects:[{...p.projects[0],coverImage}]}));
+assert.throws(()=>sharing.validateProfile({...p,projects:Array(4).fill({...p.projects[0],coverImage:cover})}));
+assert.equal(profile.projectCoverFor({url:"https://www.zrooom.com/"}),"/project-previews/zrooom.jpg");
+assert.equal(profile.projectCoverFor({url:"https://github.com/insofanhh/cotoom"}),"/project-previews/cotoom.jpg");
+assert.equal(profile.projectCoverFor({url:"https://hulmac.vn",coverImage:""}),"");
+assert.equal(profile.projectCoverFor({url:"https://example.com"}),"");
+for(const coverImage of ["/project-previews/hulmac.jpg","https://example.com/preview.jpg",""])assert.equal(sharing.validateProfile({...p,projects:[{...p.projects[0],coverImage}]}).projects[0].coverImage,coverImage);
+console.log("Project covers passed: uploads/backup/share round trips, separate image budgets, safe image sources, explicit removal and legacy snapshot compatibility.");

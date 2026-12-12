@@ -1,0 +1,6 @@
+.withImage { isolation: isolate; }
+.image { object-fit: cover; object-position: top center; transition: transform 600ms ease; }
+.withImage::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, #07100bbc); pointer-events: none; }
+.badge { position: absolute; z-index: 1; left: 16px; bottom: 14px; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 10px; border: 1px solid #b5f5d136; border-radius: 5px; background: #0b1712d9; color: var(--mint); font: 10px/1.5 Consolas, monospace; letter-spacing: .8px; }
+@media (hover: hover) { :global(.project):hover .image { transform: scale(1.035); } }
+@media (prefers-reduced-motion: reduce) { .image { transition: none; } }

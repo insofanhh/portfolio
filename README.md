@@ -45,7 +45,7 @@ Kiểm tra adapter: node tests/share-blob.cjs (mock SDK; không upload dữ li�
 - GET /api/shares/:id: trả {profile}; 400 cho mã sai, 404 khi không tồn tại, 503 khi kho lưu trữ lỗi.
 - Không có API liệt kê, chỉnh sửa hay xóa snapshot. ID là 22 ký tự từ SHA-256 của nội dung; không coi ID là cơ chế xác thực.
 - Người có link và quyền truy cập website có thể xem toàn bộ snapshot. Không có tài khoản quản trị riêng; API tạo snapshot phục vụ người có quyền truy cập website.
-- Giới hạn request 160 KB, hồ sơ 40.000 ký tự, 12 dự án và 12 kinh nghiệm.
+- Giới hạn request 400 KB, nội dung chữ hồ sơ 40.000 ký tự, 12 dự án và 12 kinh nghiệm; ảnh có giới hạn dung lượng riêng.
 
 ## Kiểm tra
 
@@ -86,3 +86,5 @@ Khách hàng dự án: nhập tại Chỉnh sửa → Dự án → Khách hàng.
 Thông tin mặc định đã cập nhật theo bản sao JSON mới do chủ website cung cấp, gồm ảnh, dự án/khách hàng, logo, kinh nghiệm, học vấn/xếp loại, chứng chỉ và sơ yếu lý lịch. Bản nháp đã lưu trên thiết bị vẫn được ưu tiên; trình duyệt chưa có bản nháp sử dụng dữ liệu mặc định này.
 
 Header dùng CSS Module gắn trực tiếp với component để cụm tải CV/Kết nối luôn nằm cùng hàng, cùng chiều cao trên desktop và mobile. Hero khôi phục nút Xem CV khi có link hoặc Xem kinh nghiệm khi chưa có link; tải PDF trực tiếp vẫn nằm trên thanh điều hướng.
+
+Ảnh nền dự án: đầu mỗi thẻ dự án nổi bật hiển thị ảnh chụp website, có sẵn ảnh Zrooom, Cotoom và Hulmac được lưu trong public/project-previews. Chỉnh sửa → Dự án → Ảnh website dự án để tải ảnh (JPG/PNG/WebP tối đa 8 MB, tự nén), nhập link ảnh HTTP/HTTPS hoặc gỡ ảnh. Ảnh tải lên giới hạn 32.000 ký tự/mục, tổng 96.000 ký tự; đi cùng bản nháp, JSON và link HR. Ảnh không hiển thị trong CV PDF. Khi chưa có ảnh hoặc ảnh lỗi, thẻ dùng nền dự phòng. Hồ sơ cũ vẫn dùng ảnh website mặc định cho ba URL dự án có sẵn; thao tác gỡ ảnh được lưu rõ ràng để không tự thêm lại.

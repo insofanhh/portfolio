@@ -1,0 +1,5 @@
+.switcher.switcher { display:flex; gap:2px; align-items:center; flex:0 0 auto; padding:3px; border:1px solid var(--line); border-radius:7px; font:11px/1.4 Consolas,monospace; }
+.switcher a { padding:7px 6px; border-radius:4px; color:var(--muted); }
+.switcher a[aria-current="page"] { background:#b5f5d119; color:var(--mint); }
+.switcher a:hover { color:var(--mint); }
+@media(max-width:420px){.switcher.switcher{padding:2px}.switcher a{padding:7px 4px;font-size:10px}}

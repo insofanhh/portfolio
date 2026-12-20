@@ -1,6 +1,6 @@
 # Portfolio Studio
 
-Next.js 16 (App Router), React 19, TypeScript. Portfolio tiếng Việt, responsive, logo SVG, toolkit tự cuộn và section fade-in. Nội dung mặc định là hồ sơ Anh Ha được chủ website cung cấp qua bản sao JSON.
+Next.js 16 (App Router), React 19, TypeScript. Portfolio song ngữ Việt–Anh, responsive, logo SVG, toolkit tự cuộn và section fade-in. Nội dung mặc định là hồ sơ Anh Ha được chủ website cung cấp qua bản sao JSON.
 
 ## Chạy local
 
@@ -88,3 +88,23 @@ Thông tin mặc định đã cập nhật theo bản sao JSON mới do chủ we
 Header dùng CSS Module gắn trực tiếp với component để cụm tải CV/Kết nối luôn nằm cùng hàng, cùng chiều cao trên desktop và mobile. Hero khôi phục nút Xem CV khi có link hoặc Xem kinh nghiệm khi chưa có link; tải PDF trực tiếp vẫn nằm trên thanh điều hướng.
 
 Ảnh nền dự án: đầu mỗi thẻ dự án nổi bật hiển thị ảnh chụp website, có sẵn ảnh Zrooom, Cotoom và Hulmac được lưu trong public/project-previews. Chỉnh sửa → Dự án → Ảnh website dự án để tải ảnh (JPG/PNG/WebP tối đa 8 MB, tự nén), nhập link ảnh HTTP/HTTPS hoặc gỡ ảnh. Ảnh tải lên giới hạn 32.000 ký tự/mục, tổng 96.000 ký tự; đi cùng bản nháp, JSON và link HR. Ảnh không hiển thị trong CV PDF. Khi chưa có ảnh hoặc ảnh lỗi, thẻ dùng nền dự phòng. Hồ sơ cũ vẫn dùng ảnh website mặc định cho ba URL dự án có sẵn; thao tác gỡ ảnh được lưu rõ ràng để không tự thêm lại.
+
+
+## Song ngữ Việt–Anh
+
+- Portfolio: `/` (VI), `/en` (EN). Sơ yếu lý lịch: `/so-yeu-ly-lich` (VI), `/en/profile` (EN). Nút VI/EN giữ query/hash, link HR và ngôn ngữ khi chuyển trang; URL được ưu tiên. Lựa chọn ngôn ngữ được ghi trên thiết bị.
+- Chỉnh sửa → Ngôn ngữ nội dung → English content để sửa bản tiếng Anh của thông tin, dự án, kinh nghiệm và sơ yếu lý lịch. Tên riêng, ảnh, công nghệ và các liên kết dùng chung; link CV ngoài có thể cấu hình riêng trong nội dung tiếng Anh. Thêm/xóa mục bằng bản nội dung tiếng Việt; bản dịch đi cùng từng mục.
+- Các trường `en` tùy chọn được lưu cùng JSON và snapshot HR. Bản nháp/link cũ giữ nguyên cấu trúc; khi thiếu bản dịch, bản tiếng Anh dùng nội dung gốc và trình chỉnh sửa báo số trường còn thiếu. Thông tin mặc định đã có bản tiếng Anh.
+- HR xem trang tiếng Anh bấm Download CV sẽ nhận PDF tiếng Anh trực tiếp, không có form chỉnh sửa. Chủ hồ sơ chọn ngôn ngữ CV trong Chỉnh sửa → Liên kết → Xuất CV PDF. Nội dung chuyên môn, tiêu đề, ngày tháng và đường dẫn portfolio trong PDF theo ngôn ngữ đã chọn; sơ yếu lý lịch ẩn vẫn bị loại khỏi PDF/link HR.
+- UI dùng từ điển `lib/en.json`, dữ liệu hiển thị qua `localizedProfile`, context ở các root layout theo ngôn ngữ. Nội dung gốc không bị thay đổi khi chuyển ngôn ngữ. Không cần API dịch hoặc dịch vụ ngoài.
+- `NEXT_PUBLIC_SITE_URL` tùy chọn để đặt domain canonical/hreflang (mặc định `https://anhhv-dev.vercel.app`). HTML có thuộc tính lang đúng ngay từ server.
+- Kiểm tra: `node tests/i18n.cjs`; `node tests/i18n-ui.cjs` (Playwright, TEST_BASE_URL); `node tests/cv-pdf.cjs`; các kiểm thử sharing/storage và UI tiếng Việt hiện có.
+
+Kiểm thử production riêng trên Windows/OneDrive: đặt `NEXT_BUILD_DIR=.next-i18n-production` khi chạy `npm run build` và dùng cùng giá trị khi chạy `npm start`. Có thể chọn thư mục output mới nếu cache OneDrive bị khóa; output QA được Git bỏ qua. Mặc định khi không đặt biến này vẫn dùng `.next`.
+
+
+## Carousel dự án nổi bật
+
+Tối đa 3 dự án giữ bố cục lưới hiện tại. Khi có hơn 3 dự án, danh sách chuyển thành một hàng trượt: desktop 3 thẻ, tablet 2, mobile 1; mỗi lần chuyển một thẻ, dừng tại đầu/cuối và không tự chạy. Hai mũi tên đặt dưới dãy thẻ, dot và bộ đếm nằm giữa; mobile ẩn mũi tên, vẫn có dot/vuốt ngang và không chặn cuộn dọc. Hỗ trợ kéo chuột, phím trái/phải/Home/End, giảm chuyển động và giữ chiều cao theo nội dung đầy đủ. Thẻ ngoài vùng xem được inert để bàn phím không đi vào nội dung bị khuất.
+
+Component `FeaturedProjects` dùng Embla có sẵn và CSS Module riêng. Ảnh, vai trò, khách hàng, thứ tự, bản dịch Việt/Anh và hàng logo được giữ nguyên. CV PDF vẫn lấy toàn bộ dự án từ hồ sơ. Kiểm thử tương tác: `node tests/featured-projects-ui.cjs` (Playwright và TEST_BASE_URL), gồm các danh sách 0–12 mục, responsive, nút/dot, chuột/cảm ứng, bàn phím, trạng thái thêm/xóa, link HR và PDF.

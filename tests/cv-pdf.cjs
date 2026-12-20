@@ -1,13 +1,17 @@
 
 const assert=require("node:assert/strict");const fs=require("node:fs");const ts=require("typescript");const {PDFDocument}=require("pdf-lib");
 function load(file,overrides={}){const code=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;const m={exports:{}};new Function("require","module","exports",code)(name=>overrides[name]||require(name),m,m.exports);return m.exports;}
-const profile=load("lib/profile.ts"),sharing=load("lib/sharing.ts",{"./profile":profile});const cv=load("lib/cv-pdf.ts",{"./profile":profile,"./sharing":sharing});
+const profile=load("lib/profile.ts"),sharing=load("lib/sharing.ts",{"./profile":profile});const i18n=load("lib/i18n.ts",{"./en.json":JSON.parse(fs.readFileSync("lib/en.json","utf8"))});const cv=load("lib/cv-pdf.ts",{"./profile":profile,"./sharing":sharing,"./i18n":i18n});
 const assets={regular:new Uint8Array(fs.readFileSync("public/fonts/NotoSans-Regular.ttf")),bold:new Uint8Array(fs.readFileSync("public/fonts/NotoSans-Bold.ttf"))};
 const options={role:profile.initial.role,summary:profile.initial.about,portfolioUrl:"https://anhhv-dev.vercel.app/",includePhoto:false,includeEducation:true,includeOtherProjects:true};
 (async()=>{
  fs.mkdirSync(".data/cv-qa",{recursive:true});
  const original=JSON.stringify(profile.initial);
  const output=await cv.buildCvPdf(profile.initial,options,assets);fs.writeFileSync(".data/cv-qa/default.pdf",output);
+ const english=i18n.localizedProfile(profile.initial,"en");
+ fs.writeFileSync(".data/cv-qa/english.pdf",await cv.buildCvPdf(profile.initial,{...options,locale:"en",role:english.role,summary:english.about,portfolioUrl:"https://anhhv-dev.vercel.app/en?s=sample"},assets));
+ fs.writeFileSync(".data/cv-qa/english-hidden.pdf",await cv.buildCvPdf({...profile.initial,biographyVisible:false},{...options,locale:"en",role:english.role,summary:english.about},assets));
+ assert.match(cv.cvFilename("Anh Ha","Full-stack Developer","en"),/-EN\.pdf$/);
  const doc=await PDFDocument.load(output);assert.ok(doc.getPageCount()>=1);assert.ok(doc.getTitle().includes(profile.initial.name));for(const page of doc.getPages()){assert.ok(Math.abs(page.getWidth()-595.28)<1);assert.ok(Math.abs(page.getHeight()-841.89)<1);}
  const compact={...profile.initial,biography:undefined,projectLogos:[],projects:profile.initial.projects.slice(0,1)};
  assert.equal((await PDFDocument.load(await cv.buildCvPdf(compact,{...options,summary:"Kỹ sư phát triển ứng dụng web."},assets))).getPageCount(),1,"Short CV content should fit on one page without forced breaks");

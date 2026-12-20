@@ -36,3 +36,5 @@
   .header :global(.logo) { font-size: 20px; gap: 7px; }
   .header :global(.logo) > svg { width: 22px; height: 22px; }
 }
+
+@media(max-width:480px){.actions{gap:6px}.actions>.contact{width:42px;padding:0;justify-content:center}.actions>.contact>span{display:none}.actions>.contact>svg{display:block}}

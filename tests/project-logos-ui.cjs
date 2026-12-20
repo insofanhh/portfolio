@@ -33,7 +33,7 @@ new Function("module","exports",ts.transpileModule(fs.readFileSync("lib/profile.
   await page.waitForFunction(()=>document.querySelector(".project-logo-group img")?.naturalWidth>0);
   const placement=await page.evaluate(()=>{const grid=document.querySelector("#projects .projects-grid").getBoundingClientRect(),strip=document.querySelector("#projects .project-logo-strip").getBoundingClientRect();return strip.top>=grid.bottom;});assert.ok(placement);
   assert.equal(await page.locator(".project-logo-group:not(.project-logo-copy) .project-logo-item").count(),2);
-  assert.equal((await page.locator(".project-logo-strip").innerText()).trim(),"Dự án tham gia");
+  assert.equal((await page.locator(".project-logo-strip").innerText()).trim(),"Dự án tham gia (Wordpress)");
   assert.equal(await page.locator(".project-logo-strip svg,.project-logo-strip .project-logo-name").count(),0);
   assert.equal(await page.locator(".project-logo-viewport").evaluate(node=>getComputedStyle(node).backgroundColor),await page.locator("body").evaluate(node=>getComputedStyle(node).backgroundColor));
   await page.waitForFunction(()=>document.querySelector(".project-logo-viewport").dataset.overflow==="false");

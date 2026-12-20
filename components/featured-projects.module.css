@@ -1,0 +1,29 @@
+.carousel { min-width:0; }
+.viewport { overflow:hidden; min-width:0; padding-block:8px; }
+.viewport:focus-visible { outline:2px solid var(--mint); outline-offset:5px; border-radius:8px; }
+.track.track { display:flex; align-items:stretch; gap:23px; touch-action:pan-y pinch-zoom; }
+.slide { flex:0 0 calc((100% - 46px) / 3); min-width:0; display:flex; }
+.card { width:100%; min-width:0; display:flex; flex-direction:column; }
+.card > :global(.project-cover) { flex-shrink:0; }
+.card > :global(.project-info) { flex:1; min-width:0; }
+.card :global(.project-title) h3 { min-width:0; overflow-wrap:anywhere; }
+.card :global(.project-info) > p { overflow-wrap:anywhere; white-space:pre-wrap; }
+.card :global(.tags) span { max-width:100%; overflow-wrap:anywhere; }
+.role { margin-top:10px; color:var(--mint); font-size:12px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+.role > span { color:#829b8c; }
+.role + :global(.project-client) { margin-top:6px; }
+.controls { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:16px; align-items:center; margin-top:20px; }
+.arrow { width:44px; height:44px; padding:0; display:grid; place-items:center; color:var(--mint); border:1px solid #3c4840; border-radius:8px; background:transparent; transition:background 180ms, border-color 180ms; }
+.arrow:hover:not(:disabled) { background:#b5f5d10b; border-color:#6c947c; }
+.arrow:disabled { opacity:.25; }
+.pagination { display:flex; flex-direction:column; align-items:center; min-width:0; gap:2px; }
+.dots { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
+.dot { display:grid; place-items:center; width:24px; height:28px; padding:0; border:0; border-radius:6px; background:transparent; }
+.dot span { width:6px; height:6px; border-radius:999px; background:#476353; transition:width 200ms, background 200ms; }
+.dot[aria-current="true"] span { width:18px; background:var(--mint); }
+.dot:hover span { background:#8db9a0; }
+.count { color:#8ba293; font:10px/1.5 Consolas,monospace; letter-spacing:1px; }
+.carousel + :global(.project-logo-strip) { margin-top:24px; }
+@media(max-width:1100px){.slide{flex-basis:calc((100% - 23px) / 2)}}
+@media(max-width:760px){.slide{flex-basis:100%}.controls{grid-template-columns:minmax(0,1fr);gap:0;margin-top:12px}.arrow{display:none}}
+@media(prefers-reduced-motion:reduce){.arrow,.dot span{transition:none}}

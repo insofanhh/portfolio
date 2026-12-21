@@ -1,110 +1,75 @@
 # Portfolio Studio
 
-Next.js 16 (App Router), React 19, TypeScript. Portfolio song ngữ Việt–Anh, responsive, logo SVG, toolkit tự cuộn và section fade-in. Nội dung mặc định là hồ sơ Anh Ha được chủ website cung cấp qua bản sao JSON.
+Next.js 16 (App Router), React 19, TypeScript. Portfolio Việt–Anh, trang sơ yếu lý lịch, tải CV PDF và trang quản trị riêng tại `/admin`.
 
 ## Chạy local
 
-1. npm install
-2. npm run dev
-3. Chỉnh sửa → Lưu thay đổi → Gửi HR. Website lưu bản sao trên server và trả link /?s=<mã 22 ký tự>.
+1. `npm install`
+2. `npm run admin:setup` — nhập mật khẩu từ 10–128 ký tự. Công cụ tạo `ADMIN_PASSWORD_HASH` và `ADMIN_SESSION_SECRET` trong `.env.local`; không lưu mật khẩu gốc.
+3. `npm run dev`
+4. Mở `http://127.0.0.1:3000/admin`, đăng nhập, chỉnh sửa rồi **Lưu thay đổi**.
 
-Bản nháp vẫn ở localStorage. Bản chia sẻ nằm trong .data/shares/, không được commit lên Git. Link dùng được giữa các trình duyệt kết nối cùng server; link localhost không mở được từ máy HR bên ngoài.
+Không có mật khẩu mặc định. Nếu đã chạy website trước khi thiết lập, khởi động lại để nạp cấu hình. Đổi mật khẩu bằng `npm run admin:setup -- --rotate`, rồi khởi động lại; các phiên cũ hết hiệu lực.
 
-Cùng nội dung tạo cùng link. Sửa nội dung tạo link mới; bản chia sẻ cũ giữ nguyên. Các link #p=... cũ vẫn hoạt động. Có thể nhập/xuất bản nháp JSON trong tab Liên kết.
+Dữ liệu đã lưu nằm trong `.data/profile` ở môi trường phát triển, được dùng chung bởi `/`, `/en`, `/so-yeu-ly-lich`, `/en/profile` và các nút tải CV. Người xem nhận nội dung mới khi mở hoặc tải lại trang; không cần push code hay deploy lại sau mỗi lần sửa nội dung. Giao diện công khai không có thanh Chỉnh sửa, Xem trước hay Gửi HR; vào quản trị bằng cách gõ thêm `/admin` sau domain.
 
-## Chạy production trên máy chủ Node riêng
+## Triển khai Vercel
 
-- Link ngắn cần API server: npm run build, sau đó npm start.
-- Đặt SHARE_STORAGE_DIR thành đường dẫn tuyệt đối trên **ổ đĩa bền vững**, giữ lại qua restart/redeploy; các instance phải dùng chung thư mục này.
-- Không dùng ổ tạm của serverless hoặc thư mục build để lưu hồ sơ. API production trả 503 khi chưa cấu hình nơi lưu, thay vì tạo link sẽ mất dữ liệu.
-- Sao lưu và bảo vệ thư mục lưu trữ. Khôi phục đúng thư mục để giữ link cũ.
-- Host phải phục vụ cả trang web và /api/shares cùng origin.
-- Cấu hình mẫu: .env.example. Không commit .env.local hoặc dữ liệu hồ sơ.
-- Đây là Next.js Node server, không còn là static export. Bản Sites đã xuất bản trước đây vẫn là bản tĩnh cũ; không đóng gói thư mục out/ cũ để phát hành thay đổi này. Vercel được hỗ trợ qua Blob theo hướng dẫn bên dưới; Cloudflare/Sites vẫn cần adapter và kho lưu trữ phù hợp.
-- Người nhận phải có quyền truy cập website nếu hosting đang riêng tư.
+1. Project → Storage → kết nối **PRIVATE Vercel Blob**. SDK dùng `BLOB_STORE_ID` cùng thông tin OIDC do Vercel cấp, hoặc `BLOB_READ_WRITE_TOKEN` phía máy chủ. Giữ kho đã dùng cho link HR cũ để các link đó tiếp tục hoạt động.
+2. Chạy `npm run admin:setup` trên máy cá nhân. Trong Vercel → Settings → Environment Variables, thêm **hai giá trị** `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET` từ `.env.local` cho môi trường Production. Không đặt tiền tố `NEXT_PUBLIC_` cho các biến này.
+3. Redeploy để nạp cấu hình. Mở `https://<domain>/admin` và đăng nhập bằng mật khẩu đã chọn ở bước 2.
+4. Chỉnh sửa và Lưu thay đổi. Những lần lưu tiếp theo không yêu cầu redeploy.
 
+`NEXT_PUBLIC_SITE_URL` đặt theo domain công khai để tạo canonical/hreflang. Không đặt `PROFILE_STORAGE_DIR` hay `SHARE_STORAGE_DIR` trên Vercel; không dùng ổ tạm serverless. Có thể dùng kho khác cho Preview để việc thử nghiệm không thay đổi nội dung Production.
 
-## Production trên Vercel
+Nếu chưa thiết lập quản trị, website vẫn hiển thị hồ sơ mặc định từ `lib/profile.ts`. `/admin` hiển thị hướng dẫn và từ chối đăng nhập. Nếu kho đã cấu hình nhưng mất kết nối, website báo lỗi; không tự thay thế dữ liệu bằng hồ sơ mặc định hoặc ghi đè hồ sơ đang lưu.
 
-1. Deploy phiên bản code có tích hợp @vercel/blob.
-2. Vào Vercel Dashboard → project portfolio → Storage → Create Database → Blob.
-3. Chọn access **Private**, tạo kho và kết nối đúng project cho môi trường **Production** (thêm Preview nếu cần).
-4. Giữ tên biến môi trường mặc định. SDK dùng BLOB_STORE_ID với OIDC do Vercel quản lý, hoặc BLOB_READ_WRITE_TOKEN khi dùng token tĩnh. Không đặt tiền tố NEXT_PUBLIC_.
-5. Redeploy để deployment nhận kết nối/biến môi trường mới.
-6. Mở website production → Gửi HR → tạo link → mở link trong cửa sổ riêng tư.
+## Triển khai Node riêng
 
-Không đặt SHARE_STORAGE_DIR=/tmp trên Vercel: dữ liệu tạm không phải kho bền vững. Khi có kết nối Blob, API tự ưu tiên Blob; local không có kết nối vẫn lưu file như trước. Không tự chuyển sang disk khi Blob lỗi.
+- Chạy `npm run build`, sau đó `npm start`.
+- Thiết lập các biến quản trị như trên và `PROFILE_STORAGE_DIR` là đường dẫn tuyệt đối trên ổ đĩa bền vững, riêng tư, giữ qua restart/redeploy. Có thể dùng Private Vercel Blob thay cho ổ đĩa.
+- Giữ `SHARE_STORAGE_DIR` trên ổ đĩa bền vững để đọc các snapshot HR cũ, hoặc tiếp tục dùng kho Blob cũ.
+- Sao lưu thư mục dữ liệu/kho lưu trữ, không đặt dữ liệu dưới `public` hoặc trong thư mục build. API cần chạy trên cùng domain với website.
+- Xem các biến cấu hình trong `.env.example`. `.env.local`, `.data`, thông tin đăng nhập và ảnh QA không được commit.
 
-Hồ sơ lưu trong kho Private ở portfolio-shares/v1/<id>.json. Website chỉ trả hồ sơ qua API cho người có link; không đưa token hoặc URL kho ra trình duyệt. Các bản local chưa tự chuyển lên Blob; hãy tạo lại link bằng đúng hồ sơ trên website production. Không xóa hoặc đổi kho nếu muốn giữ các link đã gửi.
+## Quản lý nội dung
 
-Tài liệu chính thức: https://vercel.com/docs/vercel-blob/using-blob-sdk
-Kiểm tra adapter: node tests/share-blob.cjs (mock SDK; không upload dữ liệu). Cần kiểm tra thật sau khi kết nối kho trên Vercel.
-## API
+Trang `/admin` có các tab Thông tin, Dự án, Kinh nghiệm, Sơ yếu lý lịch, Liên kết. Nội dung tiếng Việt và tiếng Anh được lưu cùng nhau. Tên riêng, ảnh, công nghệ và liên kết dùng chung. Bản dịch trống dùng nội dung gốc; công cụ báo các mục còn thiếu bản dịch.
 
-- POST /api/shares: nhận hồ sơ hợp lệ, lưu snapshot bất biến, trả {id,path}.
-- GET /api/shares/:id: trả {profile}; 400 cho mã sai, 404 khi không tồn tại, 503 khi kho lưu trữ lỗi.
-- Không có API liệt kê, chỉnh sửa hay xóa snapshot. ID là 22 ký tự từ SHA-256 của nội dung; không coi ID là cơ chế xác thực.
-- Người có link và quyền truy cập website có thể xem toàn bộ snapshot. Không có tài khoản quản trị riêng; API tạo snapshot phục vụ người có quyền truy cập website.
-- Giới hạn request 400 KB, nội dung chữ hồ sơ 40.000 ký tự, 12 dự án và 12 kinh nghiệm; ảnh có giới hạn dung lượng riêng.
+Ảnh đại diện, ảnh website dự án và logo được xử lý trước khi lưu. JPG/PNG/WebP tối đa 8 MB mỗi tệp; có giới hạn tổng dung lượng ảnh và hồ sơ. Nút lưu bị khóa trong lúc xử lý ảnh hoặc đang gửi dữ liệu.
 
-## Kiểm tra
+Thông tin trống được ẩn trên giao diện công khai. Sơ yếu lý lịch hỗ trợ học vấn (thời gian, chuyên ngành, xếp loại), chứng chỉ, sở thích, đam mê, tính cách, sức khỏe, hôn nhân, gia đình và mục tùy chỉnh. Tắt Hiển thị sơ yếu lý lịch sẽ giữ dữ liệu trong quản trị và bản sao riêng, nhưng loại khỏi HTML, API công khai và dữ liệu dùng để tạo CV. Các snapshot cũ vẫn phản ánh trạng thái tại thời điểm tạo.
 
-- node tests/sharing.cjs: tương thích link dài, Unicode và validation.
-- node tests/share-store.cjs: lưu bền qua process mới, snapshot bất biến, ghi đồng thời, cấu hình production.
-- node tests/share-api.cjs http://127.0.0.1:3000: kiểm tra API trên server đang chạy bằng hồ sơ mẫu tổng hợp (tạo hai bản ghi thử trong kho).
-- npm run build: compile và TypeScript.
-- Chưa kiểm thử tương tác trình duyệt. WebMCP start_portfolio_editing chỉ bật trên trình duyệt hỗ trợ.
+Dự án hỗ trợ vai trò, khách hàng, mô tả, công nghệ, kết quả, liên kết và ảnh website. Trên 3 dự án chuyển thành carousel: desktop 3, tablet 2, mobile 1; mũi tên phía dưới, dot ở giữa, mobile có thể vuốt. Hàng logo và toolkit tự cuộn khi tràn. Hiệu ứng xuất hiện khi cuộn tôn trọng thiết lập giảm chuyển động.
 
-## Sơ yếu lý lịch
+HR tải CV PDF trực tiếp từ thanh điều hướng, không mở trình chỉnh sửa. CV A4 có văn bản chọn được, font tiếng Việt, link bấm được và phân trang tự động; tiếng Anh dùng nội dung tương ứng. Thứ tự: giới thiệu → kỹ năng → kinh nghiệm → học vấn → chứng chỉ → dự án. Sức khỏe, hôn nhân và gia đình không đưa vào CV. Chủ sở hữu tùy chỉnh PDF ở tab Liên kết.
 
-Trang `/so-yeu-ly-lich` liên kết từ footer, dùng chung bản nháp với portfolio. Chọn Chỉnh sửa → Sơ yếu lý lịch để nhập thông tin cá nhân, sở thích, đam mê, tính cách, giá trị sống, hôn nhân, sức khỏe, gia đình và tối đa 12 mục tùy chỉnh. Mọi trường đều tùy chọn; thông tin, thành viên và nhóm mục trống luôn được ẩn trên trang hiển thị. Thành viên gia đình có thêm trường Học vấn.
+## Nhập dữ liệu, sao lưu và khôi phục
 
-Xuất/nhập JSON bao gồm sơ yếu lý lịch. Gửi HR tạo bản chụp của cả hai trang; liên kết qua lại giữ nguyên mã chia sẻ. Những thay đổi sau đó chỉ xuất hiện ở link mới. Hồ sơ và link cũ không có sơ yếu lý lịch vẫn hoạt động.
+- Tab Liên kết → **Nhập bản sao** để nhập JSON; hoặc **Nhập bản nháp trên thiết bị** để chuyển bản nháp localStorage cũ. Hai thao tác chỉ điền biểu mẫu; kiểm tra rồi bấm **Lưu thay đổi** mới công khai. Không tự động lấy bản nháp cũ khi truy cập homepage.
+- **Xuất bản sao** tải toàn bộ dữ liệu biểu mẫu, kể cả thay đổi chưa lưu và thông tin riêng đang ẩn. Có thể dùng khi lỗi lưu hoặc xung đột phiên bản.
+- Mỗi lần lưu giữ lại 5 phiên bản trước đó, bao gồm dữ liệu riêng. Chọn phiên bản ở Lịch sử & khôi phục để phục hồi; thao tác tạo phiên bản mới và giữ bản vừa thay thế trong lịch sử.
+- Nếu hai tab cùng sửa, phiên cũ nhận thông báo xung đột và giữ nguyên biểu mẫu. Xuất bản sao nếu cần rồi bấm Tải dữ liệu mới nhất.
+- Có cảnh báo khi đóng/tải lại trang đang sửa dở. Nếu phiên đăng nhập hết hạn, đăng nhập lại ngay trên trang để tiếp tục lưu biểu mẫu đang nhập.
 
-Ảnh đại diện: chọn Tải ảnh lên trong trình chỉnh sửa (JPG/PNG/WebP tối đa 8 MB). Ảnh được cắt vuông, thu nhỏ và lưu cùng bản nháp, bản sao JSON và snapshot HR. Xóa ảnh để trở lại chữ viết tắt.
+Link `?s=...` và `#p=...` đã gửi trước đây vẫn đọc được, giữ nội dung riêng của snapshot; cập nhật hồ sơ hiện tại không thay đổi chúng. API tạo link mới `/api/shares` trả 410. Dữ liệu canonical được lưu riêng ở `portfolio-admin/v1/current-profile.json`; snapshot cũ vẫn ở `portfolio-shares/v1/`.
 
-Hồ sơ mặc định nằm trong `lib/profile.ts`, bao gồm thông tin liên hệ, dự án, kinh nghiệm và ảnh từ bản sao của chủ website. Người truy cập lần đầu ở cả hai trang dùng hồ sơ này; bản nháp đã lưu trên thiết bị và link HR tiếp tục dùng dữ liệu riêng. Bản sao hiện không có sơ yếu lý lịch nên phần đó để trống.
+## Quyền truy cập
 
-Logo dự án: Chỉnh sửa → Dự án → Logo các dự án đã góp mặt. Thêm tối đa 12 logo, tải ảnh JPG/PNG/WebP hoặc dán link ảnh, thêm link dự án tùy chọn và đổi thứ tự. Ảnh upload giữ tỉ lệ và nền trong suốt. Hàng logo nằm trong mục 02, chỉ chạy liên tục từ phải qua trái khi tràn chiều rộng; hover/focus dừng để bấm link, người dùng giảm chuyển động có thể cuộn ngang. Hàng chỉ hiển thị ảnh logo trên nền tối đồng bộ với website, có đường phân cách giữa các logo; tên dự án và icon link không hiển thị. Nếu chưa cấu hình riêng, danh sách chỉnh sửa lấy tên/link từ các dự án nổi bật. Mục chưa có ảnh hoặc ảnh lỗi sẽ được ẩn; xóa hết sẽ ẩn hàng. Logo đi cùng bản sao JSON và link HR.
+Quản trị chỉ tải hồ sơ riêng sau khi xác thực phía máy chủ; mọi API đọc riêng và ghi dữ liệu đều kiểm tra phiên. Phiên cookie HttpOnly, SameSite Strict, Secure trên HTTPS, hết hạn sau 8 giờ. Đổi mật khẩu hoặc khóa phiên sẽ vô hiệu hóa phiên cũ. Yêu cầu ghi phải cùng origin. Giới hạn chung 20 lần thử đăng nhập mỗi 15 phút lưu trong kho để áp dụng giữa các instance. `/admin` không được lập chỉ mục, không nằm trong menu công khai.
 
-Bật/tắt sơ yếu lý lịch: Chỉnh sửa → Sơ yếu lý lịch → Hiển thị sơ yếu lý lịch. Mặc định bật cho hồ sơ cũ. Tắt sẽ ẩn link footer và nội dung trang, giữ dữ liệu trong bản nháp/JSON để bật lại; link HR mới không chứa dữ liệu sơ yếu lý lịch khi tắt. Các link HR đã tạo giữ nguyên bản chụp tại thời điểm chia sẻ.
+Biểu mẫu đăng nhập gửi bằng POST cả khi JavaScript chưa tải, bị chặn hoặc đang tắt. Mật khẩu không đưa vào URL. Các URL `?password=...` do biểu mẫu cũ tạo được chuyển về `/admin`. Cần bật JavaScript để sử dụng các tab và lưu thông tin trong trình chỉnh sửa; trang hiển thị hướng dẫn nếu JavaScript đang tắt.
 
-Ảnh hero trong khung developer.ts dùng chung ảnh đại diện đã upload, bo góc và nghiêng sang phải; trên điện thoại nhỏ ảnh chuyển xuống sau đoạn code để không đè nội dung. PHP, WordPress (kể cả cách nhập Wordpress/WP) và MySQL dùng SVG Simple Icons CC0 chung cho toolkit và kỹ năng.
+Ghi Blob dùng ETag để tránh ghi đè dữ liệu đã thay đổi; đọc private Blob bỏ qua cache CDN. Lưu ổ đĩa dùng khóa và đổi tên tệp nguyên tử. Các trang công khai dựng động, API trả no-store; không có bước xuất bản hay link HR mới.
 
-Scroll-in: tiêu đề và nội dung trượt nhẹ kèm fade-in, thẻ dự án/thống kê/kỹ năng xuất hiện lần lượt trong cùng một hàng. Hook dùng chung IntersectionObserver cho portfolio và sơ yếu lý lịch; mỗi mục chạy một lần, không can thiệp cuộn trang. CSS mặc định không ẩn nội dung; hỗ trợ trình duyệt không có IntersectionObserver hoặc bật giảm chuyển động; keyboard focus làm mục xuất hiện ngay.
+## Kiểm thử
 
-Xuất CV PDF: tải trực tiếp từ icon trên thanh điều hướng hoặc thẻ hồ sơ; chủ hồ sơ tùy chỉnh tại Chỉnh sửa → Liên kết → Xuất CV PDF. Bố cục A4 một cột, chữ Unicode chọn được, font Noto Sans nhúng cục bộ, link bấm được, số trang và ngắt trang tự động. Có thể chỉnh vị trí ứng tuyển/tóm tắt/link portfolio riêng cho PDF, kèm ảnh tùy chọn, học vấn và dự án khác. PDF gồm thông tin chuyên môn; không xuất thông tin gia đình, hôn nhân, sức khỏe. Khi sơ yếu lý lịch đang ẩn, không lấy điện thoại/học vấn từ phần đó. Xuất ngay trên trình duyệt từ hồ sơ đang hiển thị (hoặc bản nháp chưa lưu trong editor), không dùng dịch vụ chuyển đổi hay API server. PDF/fontkit chỉ được tải khi xuất.
+Sau `npm run build`:
 
-Chế độ tải cho HR: nút ở thanh điều hướng, hero và thẻ hồ sơ tải PDF trực tiếp từ nội dung đang hiển thị, không mở form hay cho sửa tùy chọn. Chỉ nút Xuất CV PDF trong Chỉnh sửa → Liên kết mở hộp tùy chỉnh dành cho chủ hồ sơ. Khi tải lỗi, hiển thị thông báo và cho bấm lại.
+- `node tests/admin-store.cjs`: lưu bền vững, restart, Blob giả lập, ghi đồng thời, dữ liệu ẩn, lịch sử và phục hồi.
+- `node tests/admin-setup.cjs`: tạo/đổi mật khẩu, giữ cấu hình có sẵn và không lưu mật khẩu gốc.
+- `node tests/admin-ui.cjs`: khởi động production server riêng ở cổng 3035; kiểm thử đăng nhập, quyền truy cập, lưu giữa trình duyệt, VI/EN, nhập/xuất JSON, upload ảnh, xung đột, hết phiên, phục hồi, mobile, CV, link cũ và restart. Dữ liệu thử nằm trong `.data`; không thay đổi hồ sơ thật. Yêu cầu Playwright và Chrome; có thể đặt `PLAYWRIGHT_MODULE` đến module Playwright, `ADMIN_TEST_PORT` đến cổng trống.
+- `node tests/sharing.cjs`, `node tests/share-store.cjs`, `node tests/share-blob.cjs`, `node tests/i18n.cjs`, `node tests/cv-pdf.cjs`: hồi quy schema, snapshot, dịch thuật và CV.
+- `npx tsc --noEmit`: kiểm tra kiểu dữ liệu.
 
-Học vấn: Sơ yếu lý lịch có các mục Học vấn (trường/cơ sở đào tạo), Thời gian học, Chuyên ngành và Xếp loại. Các mục tùy chọn đi cùng bản sao/link HR và phần học vấn trong PDF; dữ liệu cũ vẫn dùng được. CV A4 dùng bố cục gọn, tận dụng trang trước rồi mới sang trang tiếp theo; chỉ giữ tiêu đề cùng vài dòng đầu, không đẩy nguyên dự án/kinh nghiệm dài sang trang mới.
-
-Chứng chỉ: thêm/xóa tối đa 12 mục trong Chỉnh sửa → Sơ yếu lý lịch, gồm tên, đơn vị cấp, thời gian cấp (ví dụ 07/2024) và link minh chứng HTTP/HTTPS tùy chọn. Chứng chỉ hiện ngay dưới học vấn trên trang sơ yếu lý lịch và CV PDF; mục/trường trống được ẩn. Dữ liệu được lưu cùng bản nháp, JSON và snapshot HR. Chủ hồ sơ có thể bỏ kèm chứng chỉ tại Chỉnh sửa → Liên kết → Xuất CV PDF. Nút tải CV công khai vẫn tải trực tiếp; khi ẩn sơ yếu lý lịch, chứng chỉ không được xuất hay đưa vào link HR mới.
-
-Khách hàng dự án: nhập tại Chỉnh sửa → Dự án → Khách hàng. Trường tùy chọn hiển thị dưới tên dự án nổi bật trên website và trong phần dự án của CV PDF, tự ẩn khi để trống. Nội dung được lưu cùng bản nháp, JSON và snapshot HR; hồ sơ cũ không cần bổ sung trường này.
-
-Thông tin mặc định đã cập nhật theo bản sao JSON mới do chủ website cung cấp, gồm ảnh, dự án/khách hàng, logo, kinh nghiệm, học vấn/xếp loại, chứng chỉ và sơ yếu lý lịch. Bản nháp đã lưu trên thiết bị vẫn được ưu tiên; trình duyệt chưa có bản nháp sử dụng dữ liệu mặc định này.
-
-Header dùng CSS Module gắn trực tiếp với component để cụm tải CV/Kết nối luôn nằm cùng hàng, cùng chiều cao trên desktop và mobile. Hero khôi phục nút Xem CV khi có link hoặc Xem kinh nghiệm khi chưa có link; tải PDF trực tiếp vẫn nằm trên thanh điều hướng.
-
-Ảnh nền dự án: đầu mỗi thẻ dự án nổi bật hiển thị ảnh chụp website, có sẵn ảnh Zrooom, Cotoom và Hulmac được lưu trong public/project-previews. Chỉnh sửa → Dự án → Ảnh website dự án để tải ảnh (JPG/PNG/WebP tối đa 8 MB, tự nén), nhập link ảnh HTTP/HTTPS hoặc gỡ ảnh. Ảnh tải lên giới hạn 32.000 ký tự/mục, tổng 96.000 ký tự; đi cùng bản nháp, JSON và link HR. Ảnh không hiển thị trong CV PDF. Khi chưa có ảnh hoặc ảnh lỗi, thẻ dùng nền dự phòng. Hồ sơ cũ vẫn dùng ảnh website mặc định cho ba URL dự án có sẵn; thao tác gỡ ảnh được lưu rõ ràng để không tự thêm lại.
-
-
-## Song ngữ Việt–Anh
-
-- Portfolio: `/` (VI), `/en` (EN). Sơ yếu lý lịch: `/so-yeu-ly-lich` (VI), `/en/profile` (EN). Nút VI/EN giữ query/hash, link HR và ngôn ngữ khi chuyển trang; URL được ưu tiên. Lựa chọn ngôn ngữ được ghi trên thiết bị.
-- Chỉnh sửa → Ngôn ngữ nội dung → English content để sửa bản tiếng Anh của thông tin, dự án, kinh nghiệm và sơ yếu lý lịch. Tên riêng, ảnh, công nghệ và các liên kết dùng chung; link CV ngoài có thể cấu hình riêng trong nội dung tiếng Anh. Thêm/xóa mục bằng bản nội dung tiếng Việt; bản dịch đi cùng từng mục.
-- Các trường `en` tùy chọn được lưu cùng JSON và snapshot HR. Bản nháp/link cũ giữ nguyên cấu trúc; khi thiếu bản dịch, bản tiếng Anh dùng nội dung gốc và trình chỉnh sửa báo số trường còn thiếu. Thông tin mặc định đã có bản tiếng Anh.
-- HR xem trang tiếng Anh bấm Download CV sẽ nhận PDF tiếng Anh trực tiếp, không có form chỉnh sửa. Chủ hồ sơ chọn ngôn ngữ CV trong Chỉnh sửa → Liên kết → Xuất CV PDF. Nội dung chuyên môn, tiêu đề, ngày tháng và đường dẫn portfolio trong PDF theo ngôn ngữ đã chọn; sơ yếu lý lịch ẩn vẫn bị loại khỏi PDF/link HR.
-- UI dùng từ điển `lib/en.json`, dữ liệu hiển thị qua `localizedProfile`, context ở các root layout theo ngôn ngữ. Nội dung gốc không bị thay đổi khi chuyển ngôn ngữ. Không cần API dịch hoặc dịch vụ ngoài.
-- `NEXT_PUBLIC_SITE_URL` tùy chọn để đặt domain canonical/hreflang (mặc định `https://anhhv-dev.vercel.app`). HTML có thuộc tính lang đúng ngay từ server.
-- Kiểm tra: `node tests/i18n.cjs`; `node tests/i18n-ui.cjs` (Playwright, TEST_BASE_URL); `node tests/cv-pdf.cjs`; các kiểm thử sharing/storage và UI tiếng Việt hiện có.
-
-Kiểm thử production riêng trên Windows/OneDrive: đặt `NEXT_BUILD_DIR=.next-i18n-production` khi chạy `npm run build` và dùng cùng giá trị khi chạy `npm start`. Có thể chọn thư mục output mới nếu cache OneDrive bị khóa; output QA được Git bỏ qua. Mặc định khi không đặt biến này vẫn dùng `.next`.
-
-
-## Carousel dự án nổi bật
-
-Tối đa 3 dự án giữ bố cục lưới hiện tại. Khi có hơn 3 dự án, danh sách chuyển thành một hàng trượt: desktop 3 thẻ, tablet 2, mobile 1; mỗi lần chuyển một thẻ, dừng tại đầu/cuối và không tự chạy. Hai mũi tên đặt dưới dãy thẻ, dot và bộ đếm nằm giữa; mobile ẩn mũi tên, vẫn có dot/vuốt ngang và không chặn cuộn dọc. Hỗ trợ kéo chuột, phím trái/phải/Home/End, giảm chuyển động và giữ chiều cao theo nội dung đầy đủ. Thẻ ngoài vùng xem được inert để bàn phím không đi vào nội dung bị khuất.
-
-Component `FeaturedProjects` dùng Embla có sẵn và CSS Module riêng. Ảnh, vai trò, khách hàng, thứ tự, bản dịch Việt/Anh và hàng logo được giữ nguyên. CV PDF vẫn lấy toàn bộ dự án từ hồ sơ. Kiểm thử tương tác: `node tests/featured-projects-ui.cjs` (Playwright và TEST_BASE_URL), gồm các danh sách 0–12 mục, responsive, nút/dot, chuột/cảm ứng, bàn phím, trạng thái thêm/xóa, link HR và PDF.
+Trên Windows/OneDrive nếu thư mục build đang khóa, dùng thư mục output mới: đặt `NEXT_BUILD_DIR=.next-admin-production` rồi chạy build/start hoặc admin-ui với cùng biến. Bỏ trống biến này trên Vercel.

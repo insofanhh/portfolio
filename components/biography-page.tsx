@@ -2,21 +2,20 @@
 import { localizedProfile, localePath } from "@/lib/i18n";
 import { useI18n } from "@/components/i18n-provider";
 import { useEffect, useState, useMemo, type ReactNode } from "react";
-import { ArrowUpRight, UserRound, Heart, Fingerprint, UsersRound, FileText, Pencil, Share2, Eye, MapPin, Mail } from "lucide-react";
-import { initial, emptyBiography, biographyFields, educationDetails, safeUrl, type Profile } from "@/lib/profile";
-import { DRAFT_KEY, validateProfile, decodeProfile, fetchSharedProfile, profilePageHref } from "@/lib/sharing";
+import { ArrowUpRight, UserRound, Heart, Fingerprint, UsersRound, FileText, MapPin, Mail } from "lucide-react";
+import { emptyBiography, biographyFields, educationDetails, safeUrl, type Profile } from "@/lib/profile";
+import { decodeProfile, fetchSharedProfile, profilePageHref } from "@/lib/sharing";
 import { PortfolioHeader } from "@/components/portfolio-header";
 import { CvExportButton } from "@/components/cv-export";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { useScrollReveal } from "@/components/use-scroll-reveal";
-import { Editor, ShareDialog } from "@/components/portfolio-editor";
 function Details({ rows }: {
     rows: ReadonlyArray<readonly [
         string,
         string
     ]>;
 }) {
-    const { t, locale } = useI18n();
+    const { t } = useI18n();
     const filled = rows.filter(([, value]) => value.trim());
     if (!filled.length)
         return null;
@@ -29,20 +28,14 @@ function Card({ id, number, title, icon, children }: {
     icon: ReactNode;
     children: ReactNode;
 }) {
-    const { t, locale } = useI18n();
     return <section id={id} className="bio-card reveal"><div className="bio-card-heading"><span className="bio-icon">{icon}</span><h2>{title}</h2><span className="bio-number">{number}</span></div>{children}</section>;
 }
-export function BiographyPage() {
+export function BiographyPage({ initialProfile }: { initialProfile: Profile }) {
     const { t, locale } = useI18n();
-    const [sourceProfile, setProfile] = useState<Profile>(initial);
+    const [sourceProfile, setProfile] = useState<Profile>(initialProfile);
     const profile = useMemo(()=>localizedProfile(sourceProfile,locale),[sourceProfile,locale]);
     const [ready, setReady] = useState(false);
-    const [shared, setShared] = useState(false);
-    const [preview, setPreview] = useState(false);
-    const [editing, setEditing] = useState(false);
-    const [shareOpen, setShareOpen] = useState(false);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
     const [portfolioHref, setPortfolioHref] = useState<string>(localePath("home",locale));
     useEffect(() => {
         const controller = new AbortController();
@@ -51,19 +44,13 @@ export function BiographyPage() {
         void Promise.resolve().then(async () => {
             if (controller.signal.aborted)
                 return;
-            setShared(isShared);
             setPortfolioHref(profilePageHref(localePath("home",locale), window.location.search, window.location.hash));
             try {
-                let next: Profile = initial;
+                let next: Profile = initialProfile;
                 if (shortId !== null)
                     next = await fetchSharedProfile(shortId, controller.signal);
                 else if (isShared)
                     next = decodeProfile(window.location.hash.slice(3));
-                else {
-                    const raw = localStorage.getItem(DRAFT_KEY);
-                    if (raw)
-                        next = validateProfile(JSON.parse(raw));
-                }
                 if (!controller.signal.aborted)
                     setProfile(next);
             }
@@ -72,8 +59,6 @@ export function BiographyPage() {
                     return;
                 if (isShared)
                     setError(err instanceof Error ? err.message : t("Không thể mở hồ sơ."));
-                else
-                    setNotice(t("Không thể đọc bản nháp. Bạn có thể nhập bản sao JSON trong trình chỉnh sửa."));
             }
             finally {
                 if (!controller.signal.aborted)
@@ -90,9 +75,9 @@ export function BiographyPage() {
         };
         document.addEventListener("click", navigate);
         return () => { controller.abort(); document.removeEventListener("click", navigate); };
-    }, []);
+    }, [t, locale, initialProfile]);
     useEffect(() => { if (ready && !error)
-        document.title = profile.name + t(" — Sơ yếu lý lịch"); }, [ready, error, profile.name]);
+        document.title = profile.name + t(" — Sơ yếu lý lịch"); }, [ready, error, profile.name, t]);
     useScrollReveal(ready && !error, profile);
     if (!ready)
         return <output className="loading-profile">{t("Đang mở sơ yếu lý lịch…")}</output>;
@@ -109,12 +94,11 @@ export function BiographyPage() {
     const hasLife = Boolean(bio.maritalStatus.trim() || bio.health.trim());
     const hasFamily = Boolean(family.length || bio.familyNotes.trim());
     const hasExtra = Boolean(extra.length || bio.notes.trim());
-    const owner = !shared && !preview;
     return <>
   <a href="#bio-main" className="skip">{t("Đến nội dung")}</a>
   <PortfolioHeader portfolioHref={portfolioHref} profile={sourceProfile}/>
   <main className="shell bio-main" id="bio-main">
-   {profile.biographyVisible === false ? <div className="biography-hidden"><FileText size={32}/><h1>{t("Sơ yếu lý lịch đang ẩn.")}</h1><p>{owner ? t("Bạn có thể bật lại tại Chỉnh sửa → Sơ yếu lý lịch.") : t("Nội dung này hiện không được hiển thị.")}</p><a className="btn subtle" href={portfolioHref}>Xem portfolio <ArrowUpRight size={16}/></a></div> : <>
+   {profile.biographyVisible === false ? <div className="biography-hidden"><FileText size={32}/><h1>{t("Sơ yếu lý lịch đang ẩn.")}</h1><p>{t("Nội dung này hiện không được hiển thị.")}</p><a className="btn subtle" href={portfolioHref}>Xem portfolio <ArrowUpRight size={16}/></a></div> : <>
    <div className="bio-intro reveal"><p className="eyebrow"><span className="live-dot"/>{t(" HỒ SƠ CÁ NHÂN")}</p><h1>{t("Sơ yếu ")}<span>{t("lý lịch.")}</span></h1><p>{t("Một góc nhìn đầy đủ hơn về con người phía sau những dòng code.")}</p></div>
    <div className="bio-layout">
     <aside className="bio-sidebar"><div className="bio-identity reveal" data-reveal="left"><ProfileAvatar name={profile.name} photo={profile.avatar}/><p className="eyebrow">{t("XIN CHÀO, TÔI LÀ")}</p><h2>{profile.name}</h2><p className="bio-role">{profile.role}</p><div className="bio-identity-contact">{profile.location.trim() && <p><MapPin size={15}/>{profile.location}</p>}<a href={"mailto:" + profile.email}><Mail size={15}/>{profile.email}</a></div><a className="bio-portfolio-link" href={portfolioHref}>{t("Khám phá portfolio ")}<ArrowUpRight size={16}/></a><CvExportButton profile={sourceProfile} className="bio-cv-export"/></div>
@@ -138,10 +122,5 @@ export function BiographyPage() {
    </>}
   </main>
   <footer className="shell footer"><span>© {new Date().getFullYear()} {profile.name}</span><span>{t("Mỗi người đều có một câu chuyện riêng.")}</span><a href={portfolioHref}>Portfolio ↗</a></footer>
-  {owner && <div className="owner-bar"><span className="owner-label"><span className="live-dot"/>{t("SƠ YẾU LÝ LỊCH")}<small>{t("Bản nháp trên thiết bị này")}</small></span><div><button onClick={() => setPreview(true)}><Eye size={16}/><span>{t("Xem trước")}</span></button><button className="edit-button" onClick={() => setEditing(true)}><Pencil size={15}/>{t("Chỉnh sửa")}</button><button className="share-button" onClick={() => setShareOpen(true)}><Share2 size={15}/><span>{t("Gửi HR")}</span></button></div></div>}
-  {preview && !shared && <button className="back-edit" onClick={() => setPreview(false)}><Pencil size={15}/>{t("Về trình chỉnh sửa")}</button>}
-  {editing && !shared && <Editor open={editing} onOpenChange={setEditing} initialTab="biography" profile={sourceProfile} onSave={next => { setProfile(next); setNotice(t("Đã lưu sơ yếu lý lịch trên thiết bị này.")); }}/>}
-  {shareOpen && !shared && <ShareDialog open={shareOpen} onOpenChange={setShareOpen} profile={sourceProfile}/>}
-  {notice && <output className="status-message">{t(notice)}<button className="bio-dismiss" onClick={() => setNotice("")} aria-label={t("Đóng thông báo")}>{t("×")}</button></output>}
  </>;
 }

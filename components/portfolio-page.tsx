@@ -3,9 +3,8 @@ import { localizedProfile, localePath } from "@/lib/i18n";
 import { useI18n } from "@/components/i18n-provider";
 import { useEffect, useState, useMemo } from "react";
 import styles from "@/app/page.module.css";
-import { ArrowUpRight, ArrowDown, Code2, GitBranch, Briefcase, MapPin, Mail, Download, Pencil, Share2, Eye, Terminal, Sparkles } from "lucide-react";
-import { initial, safeUrl, projectLogosFor, type Profile } from "@/lib/profile";
-import { Editor, ShareDialog } from "@/components/portfolio-editor";
+import { ArrowUpRight, ArrowDown, Code2, GitBranch, Briefcase, MapPin, Mail, Download, Terminal, Sparkles } from "lucide-react";
+import { safeUrl, projectLogosFor, type Profile } from "@/lib/profile";
 import { HeroPortrait } from "@/components/hero-portrait";
 import { ToolIcon } from "@/components/tool-icon";
 import { PortfolioHeader } from "@/components/portfolio-header";
@@ -13,28 +12,22 @@ import { ProjectLogoStrip } from "@/components/project-logo-strip";
 import { FeaturedProjects } from "@/components/featured-projects";
 import { useScrollReveal } from "@/components/use-scroll-reveal";
 import { Toolkit } from "@/components/toolkit";
-import { DRAFT_KEY, validateProfile, decodeProfile, fetchSharedProfile, profilePageHref } from "@/lib/sharing";
-export default function Home() {
+import { decodeProfile, fetchSharedProfile, profilePageHref } from "@/lib/sharing";
+export default function Home({ initialProfile }: { initialProfile: Profile }) {
     const { t, locale } = useI18n();
-    const [sourceProfile, setProfile] = useState<Profile>(initial);
+    const [sourceProfile, setProfile] = useState<Profile>(initialProfile);
     const profile = useMemo(()=>localizedProfile(sourceProfile,locale),[sourceProfile,locale]);
-    const [editing, setEditing] = useState(false);
-    const [preview, setPreview] = useState(false);
-    const [shared, setShared] = useState(false);
     const [ready, setReady] = useState(false);
-    const [shareOpen, setShareOpen] = useState(false);
     const [invalid, setInvalid] = useState(false);
     const [shareError, setShareError] = useState("");
     const [biographyHref, setBiographyHref] = useState<string>(localePath("bio",locale));
-    const [notice, setNotice] = useState("");
     useEffect(() => {
-        setBiographyHref(profilePageHref(localePath("bio",locale), window.location.search, window.location.hash));
         const controller = new AbortController();
         const shortId = new URLSearchParams(window.location.search).get("s");
         const isShared = shortId !== null || window.location.hash.startsWith("#p=");
-        setShared(isShared);
-        setPreview(isShared);
         const loadProfile = async () => {
+            setBiographyHref(profilePageHref(localePath("bio",locale), window.location.search, window.location.hash));
+            if (!isShared) setProfile(initialProfile);
             try {
                 if (shortId !== null) {
                     const loaded = await fetchSharedProfile(shortId, controller.signal);
@@ -44,11 +37,6 @@ export default function Home() {
                 else if (window.location.hash.startsWith("#p=")) {
                     setProfile(decodeProfile(window.location.hash.slice(3)));
                 }
-                else {
-                    const raw = localStorage.getItem(DRAFT_KEY);
-                    if (raw)
-                        setProfile(validateProfile(JSON.parse(raw)));
-                }
             }
             catch (error) {
                 if (controller.signal.aborted)
@@ -57,16 +45,13 @@ export default function Home() {
                     setInvalid(true);
                     setShareError(error instanceof Error ? error.message : t("Không thể mở hồ sơ."));
                 }
-                else {
-                    setNotice(t("Không thể đọc bản nháp trên trình duyệt này. Bạn có thể nhập bản sao JSON."));
-                }
             }
             finally {
                 if (!controller.signal.aborted)
                     setReady(true);
             }
         };
-        void loadProfile();
+        void Promise.resolve().then(loadProfile);
         const navigate = (event: MouseEvent) => { const a = (event.target as Element).closest('a[href^="#"]'); if (!a)
             return; const href = a.getAttribute("href"); if (!href || href.startsWith("#p="))
             return; event.preventDefault(); if (href === "#")
@@ -75,7 +60,7 @@ export default function Home() {
             document.getElementById(href.slice(1))?.scrollIntoView({ behavior: "smooth" }); };
         document.addEventListener("click", navigate);
         return () => { controller.abort(); document.removeEventListener("click", navigate); };
-    }, []);
+    }, [locale, t, initialProfile]);
     useEffect(() => {
         if (!ready || invalid)
             return;
@@ -87,32 +72,10 @@ export default function Home() {
     }, [ready, invalid]);
     useEffect(() => { if (ready)
         document.title = profile.name + " — " + profile.role; }, [profile, ready]);
-    useEffect(() => { if (!notice)
-        return; const timer = setTimeout(() => setNotice(""), 6000); return () => clearTimeout(timer); }, [notice]);
-    useEffect(() => {
-        if (!ready || shared)
-            return;
-        const context = (document as Document & {
-            modelContext?: {
-                registerTool: (tool: unknown, options: {
-                    signal: AbortSignal;
-                }) => unknown;
-            };
-        }).modelContext;
-        if (!context?.registerTool)
-            return;
-        const lifecycle = new AbortController();
-        try {
-            Promise.resolve(context.registerTool({ name: "start_portfolio_editing", description: "Open the portfolio editor. Does not save or share changes.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false }, execute(input: unknown) { if (!input || typeof input !== "object" || Object.keys(input).length)
-                    throw new Error("Expected empty object"); setEditing(true); return new Promise(resolve => requestAnimationFrame(() => resolve({ editor: "open" }))); } }, { signal: lifecycle.signal })).catch(() => { });
-        }
-        catch { }
-        return () => lifecycle.abort();
-    }, [ready, shared]);
     useScrollReveal(ready && !invalid, profile);
     if (invalid)
         return <main className="invalid-share"><Code2 size={40}/><h1>{t("Không thể mở hồ sơ này.")}</h1><p>{t(shareError) || t("Link có thể bị thiếu hoặc không hợp lệ. Hãy kiểm tra lại với người gửi.")}</p><button className="btn subtle" onClick={() => window.location.reload()}>{t("Tải lại hồ sơ")}</button></main>;
-    return <>{!ready && <div className="loading-profile" role="status">{t("Đang mở hồ sơ…")}</div>}<a href="#main" className="skip">{t("Đến nội dung")}</a><div className="scroll-progress"/>
+    return <>{!ready && <output className="loading-profile">{t("Đang mở hồ sơ…")}</output>}<a href="#main" className="skip">{t("Đến nội dung")}</a><div className="scroll-progress"/>
  <PortfolioHeader profile={sourceProfile} ready={ready}/>
  <main id="main">
  <section className="hero shell"><div className="hero-content"><div className="eyebrow"><span className="live-dot"/>{profile.available ? t("SẴN SÀNG CHO CƠ HỘI MỚI") : t("LUÔN SẴN SÀNG KẾT NỐI")}</div><p className={"hello " + styles.greeting}><span className={styles.greetingText}>{t("Xin chào, tôi là ")}{profile.name}</span><Terminal className={styles.greetingIcon} size={20} aria-hidden="true"/></p><h1>Code with logic.<br /><span>Create with passion.</span></h1><div className="role"><span /> {profile.role}</div><p className="hero-intro">{profile.intro}</p><div className="hero-actions"><a href="#projects" className="btn primary">{t("Khám phá dự án ")}<ArrowUpRight size={19}/></a><a href={safeUrl(profile.cv) || "#experience"} className="btn subtle" target={safeUrl(profile.cv) ? "_blank" : undefined} rel="noreferrer">{safeUrl(profile.cv) ? <Download size={17}/> : <ArrowDown size={17}/>} {safeUrl(profile.cv) ? t("Xem CV") : t("Xem kinh nghiệm")}</a></div><div className="hero-location"><MapPin size={14}/>{profile.location}<span className="tiny-line"/>{t("Làm việc từ xa & tại văn phòng")}</div></div>
@@ -123,12 +86,7 @@ export default function Home() {
  <section id="projects" className="section shell"><div className="section-heading reveal"><div><p className="eyebrow">{t("02 / DỰ ÁN NỔI BẬT")}</p><h2>{t("Ý tưởng thành ")}<span>{t("hiện thực.")}</span></h2></div><span className="section-note">{t("MỘT VÀI SẢN PHẨM")}<br />{t("TÔI ĐÃ XÂY DỰNG.")}</span></div><FeaturedProjects projects={profile.projects}/><ProjectLogoStrip items={projectLogosFor(profile)}/></section>
  <section id="experience" className="section shell"><div className="section-heading reveal"><div><p className="eyebrow">{t("03 / HÀNH TRÌNH")}</p><h2>{t("Không ngừng ")}<span>{t("phát triển.")}</span></h2></div></div><div className="experience-layout"><div className="experience-intro reveal" data-reveal="left"><p>{t("Mỗi trải nghiệm là một cơ hội để xây dựng tốt hơn.")}</p><a href="#contact">{t("Cùng viết chương tiếp theo ")}<ArrowUpRight size={17}/></a></div><div className="timeline" data-reveal-group>{profile.experience.map((e, i) => <article className="reveal" key={i}><span className="timeline-dot"/><div className="timeline-meta">{e.company}<span>{e.period}</span></div><h3>{e.role}</h3><p>{e.description}</p></article>)}</div></div></section>
  <section className="section shell"><div className="section-heading reveal"><div><p className="eyebrow">{t("04 / CÔNG CỤ & KỸ NĂNG")}</p><h2>{t("Đúng công cụ.")}<br /><span>{t("Đúng giải pháp.")}</span></h2></div><p className="skill-description">{t("Công nghệ thay đổi mỗi ngày.")}<br />{t("Tư duy giải quyết vấn đề luôn ở lại.")}</p></div><div className="skills" data-reveal-group>{profile.skills.split(",").filter(s => s.trim()).map((s, i) => <div className="reveal" key={i}><ToolIcon name={s} size={24}/><span>{s.trim()}</span><small>{String(i + 1).padStart(2, "0")}</small></div>)}</div></section>
- <section id="contact" className="contact shell reveal"><p className="eyebrow"><span className="live-dot"/> LET'S BUILD SOMETHING GREAT</p><h2>{t("Chương tiếp theo,")}<br /><span>{t("cùng bạn.")}</span><ArrowUpRight className="contact-arrow"/></h2><div className="contact-bottom"><p>{t("Bạn đang tìm một người đồng đội?")}<br />{t("Tôi luôn sẵn sàng lắng nghe.")}</p><a className="btn primary" href={"mailto:" + profile.email}>{t("Bắt đầu cuộc trò chuyện ")}<ArrowUpRight size={19}/></a></div><a className="email-link" href={"mailto:" + profile.email}>{profile.email} <ArrowUpRight size={18}/></a></section>
- </main><footer className="shell footer"><span>© {new Date().getFullYear()} {profile.name}</span>{profile.biographyVisible !== false && <a href={biographyHref}>{t("Sơ yếu lý lịch ↗")}</a>}<a href="#">{t("Về đầu trang ↑")}</a></footer>
- {ready && !preview && !shared && <div className="owner-bar"><span className="owner-label"><span className="live-dot"/>PORTFOLIO STUDIO <small>{t("Bản nháp trên thiết bị này")}</small></span><div><button onClick={() => setPreview(true)}><Eye size={16}/><span>{t("Xem trước")}</span></button><button onClick={() => setEditing(true)} className="edit-button"><Pencil size={15}/>{t("Chỉnh sửa")}</button><button className="share-button" onClick={() => setShareOpen(true)}><Share2 size={15}/><span>{t("Gửi HR")}</span></button></div></div>}
- {preview && !shared && <button className="back-edit" onClick={() => setPreview(false)}><Pencil size={15}/>{t("Về trình chỉnh sửa")}</button>}
- {editing && !shared && <Editor open={editing} onOpenChange={setEditing} profile={sourceProfile} onSave={p => { setProfile(p); setNotice(t("Đã lưu thay đổi trên thiết bị này.")); }}/>}
- {shareOpen && !shared && <ShareDialog open={shareOpen} onOpenChange={setShareOpen} profile={sourceProfile}/>}
- {notice && <div className="status-message" role="status">{t(notice)}</div>}
+ <section id="contact" className="contact shell reveal"><p className="eyebrow"><span className="live-dot"/> LET&apos;S BUILD SOMETHING GREAT</p><h2>{t("Chương tiếp theo,")}<br /><span>{t("cùng bạn.")}</span><ArrowUpRight className="contact-arrow"/></h2><div className="contact-bottom"><p>{t("Bạn đang tìm một người đồng đội?")}<br />{t("Tôi luôn sẵn sàng lắng nghe.")}</p><a className="btn primary" href={"mailto:" + profile.email}>{t("Bắt đầu cuộc trò chuyện ")}<ArrowUpRight size={19}/></a></div><a className="email-link" href={"mailto:" + profile.email}>{profile.email} <ArrowUpRight size={18}/></a></section>
+ </main><footer className="shell footer"><span>© {new Date().getFullYear()} {profile.name}</span>{profile.biographyVisible !== false && <a href={biographyHref}>{t("Sơ yếu lý lịch ↗")}</a>}<a href="#main">{t("Về đầu trang ↑")}</a></footer>
  </>;
 }

@@ -60,13 +60,14 @@ Quản trị chỉ tải hồ sơ riêng sau khi xác thực phía máy chủ; m
 
 Biểu mẫu đăng nhập gửi bằng POST cả khi JavaScript chưa tải, bị chặn hoặc đang tắt. Mật khẩu không đưa vào URL. Các URL `?password=...` do biểu mẫu cũ tạo được chuyển về `/admin`. Cần bật JavaScript để sử dụng các tab và lưu thông tin trong trình chỉnh sửa; trang hiển thị hướng dẫn nếu JavaScript đang tắt.
 
-Ghi Blob dùng ETag để tránh ghi đè dữ liệu đã thay đổi; đọc private Blob bỏ qua cache CDN. Lưu ổ đĩa dùng khóa và đổi tên tệp nguyên tử. Các trang công khai dựng động, API trả no-store; không có bước xuất bản hay link HR mới.
+Ghi Blob dùng ETag từ metadata của tệp, kiểm tra trước và sau khi đọc nội dung để tránh ghép dữ liệu cũ với phiên bản mới. Mã ETag yếu/thiếu/khác của phản hồi tải JSON không dùng để ghi đè. Ghi có điều kiện vẫn chặn các phiên đã cũ; lỗi quyền hoặc kết nối được giữ riêng và ghi log đã che thông tin xác thực. Đọc private Blob bỏ qua cache CDN. Lưu ổ đĩa dùng khóa và đổi tên tệp nguyên tử. Các trang công khai dựng động, API trả no-store; không có bước xuất bản hay link HR mới.
 
 ## Kiểm thử
 
 Sau `npm run build`:
 
 - `node tests/admin-store.cjs`: lưu bền vững, restart, Blob giả lập, ghi đồng thời, dữ liệu ẩn, lịch sử và phục hồi.
+- `node tests/blob-update.cjs`: ETag tải JSON yếu/thiếu/khác metadata, lưu lặp hồ sơ lớn, xung đột thật, lỗi quyền, tạo tệp đồng thời và giữ nguyên tốc độ đọc công khai.
 - `node tests/admin-setup.cjs`: tạo/đổi mật khẩu, giữ cấu hình có sẵn và không lưu mật khẩu gốc.
 - `node tests/admin-ui.cjs`: khởi động production server riêng ở cổng 3035; kiểm thử đăng nhập, quyền truy cập, lưu giữa trình duyệt, VI/EN, nhập/xuất JSON, upload ảnh, xung đột, hết phiên, phục hồi, mobile, CV, link cũ và restart. Dữ liệu thử nằm trong `.data`; không thay đổi hồ sơ thật. Yêu cầu Playwright và Chrome; có thể đặt `PLAYWRIGHT_MODULE` đến module Playwright, `ADMIN_TEST_PORT` đến cổng trống.
 - `node tests/sharing.cjs`, `node tests/share-store.cjs`, `node tests/share-blob.cjs`, `node tests/i18n.cjs`, `node tests/cv-pdf.cjs`: hồi quy schema, snapshot, dịch thuật và CV.

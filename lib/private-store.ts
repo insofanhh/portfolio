@@ -1,5 +1,12 @@
 import 'server-only';
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import {
+  get,
+  head,
+  put,
+  BlobError,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+} from '@vercel/blob';
 import {
   mkdir,
   readFile,
@@ -56,6 +63,50 @@ async function read(key: string): Promise<{ value: unknown; etag?: string }> {
     throw error;
   }
 }
+
+async function readForBlobUpdate(
+  key: string,
+): Promise<{ value: unknown; etag?: string }> {
+  const pathname = `portfolio-admin/v1/${key}.json`;
+  const metadata = async () => {
+    try {
+      const result = await head(pathname);
+      // A conditional update needs the storage object's strong ETag, rather
+      // than a possibly weak/missing HTTP tag from the download response.
+      if (!result.etag?.trim() || /^W\//i.test(result.etag.trim()))
+        throw new StorageUnavailable(
+          'Kho lưu trữ chưa cung cấp mã phiên bản hợp lệ. Hãy thử lại sau.',
+        );
+      return result;
+    } catch (error) {
+      if (error instanceof BlobNotFoundError) return null;
+      throw error;
+    }
+  };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = await metadata();
+    const current = await read(key);
+    const after = await metadata();
+    if (!before && !after && current.value === null) return { value: null };
+    if (
+      before &&
+      after &&
+      before.etag === after.etag &&
+      current.value !== null
+    ) {
+      if (current.etag !== after.etag)
+        console.info('Blob update uses storage metadata', {
+          key,
+          downloadEtagPresent: Boolean(current.etag),
+          downloadEtagWeak: /^W\//i.test(current.etag || ''),
+        });
+      return { value: current.value, etag: after.etag };
+    }
+  }
+  throw new StorageConflict(
+    'Dữ liệu đang được cập nhật ở phiên khác. Hãy tải lại dữ liệu trước khi lưu.',
+  );
+}
 export async function readPrivateJson(key: string) {
   return (await read(key)).value;
 }
@@ -65,7 +116,7 @@ export async function updatePrivateJson<T>(
   update: (current: unknown) => T,
 ): Promise<T> {
   if (blobEnabled()) {
-    const current = await read(key);
+    const current = await readForBlobUpdate(key);
     const next = update(current.value);
     try {
       await put(`portfolio-admin/v1/${key}.json`, JSON.stringify(next), {
@@ -74,16 +125,19 @@ export async function updatePrivateJson<T>(
         contentType: 'application/json',
         cacheControlMaxAge: 60,
         ...(current.etag
-          ? { ifMatch: current.etag }
+          ? { allowOverwrite: true, ifMatch: current.etag }
           : { allowOverwrite: false }),
       });
     } catch (error) {
       if (
         error instanceof BlobPreconditionFailedError ||
-        (!current.etag && (await read(key)).value !== null)
+        (!current.etag &&
+          error instanceof BlobError &&
+          /\balready exists\b/i.test(error.message))
       )
         throw new StorageConflict(
           'Dữ liệu đã thay đổi ở phiên khác. Hãy tải lại dữ liệu trước khi lưu.',
+          { cause: error },
         );
       throw error;
     }

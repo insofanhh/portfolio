@@ -136,8 +136,18 @@ function setup(overrides = {}) {
     let sequence = 0,
       fail = false;
     class Precondition extends Error {}
+    class ProviderError extends Error {}
+    class NotFound extends ProviderError {}
     const blob = {
+      BlobError: ProviderError,
+      BlobNotFoundError: NotFound,
       BlobPreconditionFailedError: Precondition,
+      async head(key) {
+        if (fail) throw new Error('offline');
+        const row = records.get(key);
+        if (!row) throw new NotFound();
+        return { etag: row.etag };
+      },
       async get(key, options) {
         operations.push({ method: 'get', key, options });
         if (fail) throw new Error('offline');
@@ -156,7 +166,8 @@ function setup(overrides = {}) {
         const row = records.get(key);
         if (options.ifMatch && options.ifMatch !== row?.etag)
           throw new Precondition();
-        if (!options.ifMatch && row) throw new Error('exists');
+        if (!options.ifMatch && row)
+          throw new ProviderError('This blob already exists');
         records.set(key, { text, etag: String(++sequence) });
       },
     };
